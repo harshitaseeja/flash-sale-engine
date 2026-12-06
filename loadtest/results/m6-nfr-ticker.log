@@ -1,0 +1,2 @@
+{"event": "admission-ticker started (every 0.10s)", "level": "info", "timestamp": "2026-12-06T10:28:14.629927Z"}
+{"event": "admission-ticker stopped", "level": "info", "timestamp": "2026-12-06T10:37:18.638259Z"}

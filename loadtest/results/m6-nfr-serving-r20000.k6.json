@@ -1,0 +1,17 @@
+{
+  "endpoint": "serving",
+  "rate": 20000,
+  "requests": 157162,
+  "achieved_rps": 15689,
+  "failed_rate": 0.12760718239778063,
+  "dropped": 42934,
+  "p50": 19.972708500000003,
+  "p95": 61.68334374999999,
+  "p99": 95.32233574999985,
+  "max": 307.299917,
+  "status_2xx": 137107,
+  "status_4xx": 20055,
+  "status_429": 20055,
+  "status_5xx": 0,
+  "status_none": 0
+}

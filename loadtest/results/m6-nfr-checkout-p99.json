@@ -1,0 +1,17 @@
+{
+ "POST /checkout": {
+  "count": 124,
+  "p50_le_ms": 100.0,
+  "p99_le_ms": 1000.0
+ },
+ "POST /reservations/{reservation_id}/pay": {
+  "count": 110,
+  "p50_le_ms": 500.0,
+  "p99_le_ms": 500.0
+ },
+ "PUT /reservations/{reservation_id}/details": {
+  "count": 105,
+  "p50_le_ms": 25.0,
+  "p99_le_ms": 100.0
+ }
+}

@@ -1,0 +1,2 @@
+{"event": "outbox-relay started (every 0.20s)", "level": "info", "timestamp": "2026-12-06T10:28:14.758625Z"}
+{"event": "outbox-relay stopped", "level": "info", "timestamp": "2026-12-06T10:37:18.636396Z"}

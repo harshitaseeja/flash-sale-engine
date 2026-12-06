@@ -1,0 +1,20 @@
+1796552522 started gateway pid 57297
+1796552522 started checkout pid 57302
+1796552522 started admission pid 57307
+1796552522 started relay pid 57312
+1796552522 started tickerA pid 57317
+1796552522 started tickerB pid 57322
+1796552522 started sweeper pid 57327
+1796552531 drop 89aaa239-de87-4fec-9655-873c023cc32d (T0 in 10 s)
+1796552551 KILL -9 sweeper
+1796552556 KILL -9 tickerA
+1796552566 KILL -9 relay
+1796552571 started sweeper pid 57946
+1796552576 started tickerA pid 57954
+1796552581 started relay pid 57965
+1796552591 KILL -9 tickerB
+1796552601 postgres RESTART
+1796552605 postgres back
+1796552635 redis PAUSE 5s
+1796552641 redis UNPAUSED
+1796552851 k6 done; letting the sweeper settle for 20 s

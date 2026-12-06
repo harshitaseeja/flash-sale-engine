@@ -1,0 +1,31 @@
+{"event": "sweeper started (every 1.00s)", "level": "info", "timestamp": "2026-12-06T08:54:25.259579Z"}
+{"event": "sweeper started (every 1.00s)", "level": "info", "timestamp": "2026-12-06T08:55:10.667479Z"}
+{"event": "sweeper pass failed", "exc_info": ["<class 'OSError'>", "OSError(\"Multiple exceptions: [Errno 61] Connect call failed ('::1', 5432, 0, 0), [Errno 61] Connect call failed ('127.0.0.1', 5432)\")", "<traceback object at 0x10a531c80>"], "level": "error", "timestamp": "2026-12-06T08:55:39.134525Z"}
+{"event": "sweeper stopped", "level": "info", "timestamp": "2026-12-06T08:56:37.263350Z"}
+{"event": "sweeper started (every 1.00s)", "level": "info", "timestamp": "2026-12-06T08:57:17.523049Z"}
+{"event": "HTTP Request: GET http://localhost:8002/v1/attempts/6e9962ed-d232-5cb5-8855-d015777ca682 \"HTTP/1.1 200 OK\"", "level": "info", "timestamp": "2026-12-06T08:57:31.062435Z"}
+{"event": "HTTP Request: POST http://localhost:8002/v1/payments/pay_644ec8ef247d432e/capture \"HTTP/1.1 200 OK\"", "level": "info", "timestamp": "2026-12-06T08:57:32.302658Z"}
+{"event": "HTTP Request: POST http://localhost:8002/v1/payments/pay_09fe480a71e14d12/capture \"HTTP/1.1 200 OK\"", "level": "info", "timestamp": "2026-12-06T08:57:32.430375Z"}
+{"event": "HTTP Request: POST http://localhost:8002/v1/payments/pay_cd5cac918d654e2f/capture \"HTTP/1.1 200 OK\"", "level": "info", "timestamp": "2026-12-06T08:57:32.542672Z"}
+{"event": "HTTP Request: POST http://localhost:8002/v1/payments/pay_4a20c57c9bac47ac/capture \"HTTP/1.1 200 OK\"", "level": "info", "timestamp": "2026-12-06T08:57:33.765800Z"}
+{"event": "HTTP Request: GET http://localhost:8002/v1/attempts/193874ce-627f-59ac-866e-6242352d141b \"HTTP/1.1 404 Not Found\"", "level": "info", "timestamp": "2026-12-06T08:57:34.901233Z"}
+{"event": "sweeper started (every 1.00s)", "level": "info", "timestamp": "2026-12-06T08:58:02.976528Z"}
+{"event": "HTTP Request: POST http://localhost:8002/v1/payments/pay_92cc691b54474c75/capture \"HTTP/1.1 200 OK\"", "level": "info", "timestamp": "2026-12-06T09:00:36.155561Z"}
+{"event": "HTTP Request: POST http://localhost:8002/v1/payments/pay_9eae2fbc7a84412a/capture \"HTTP/1.1 200 OK\"", "level": "info", "timestamp": "2026-12-06T09:01:33.023269Z"}
+{"event": "HTTP Request: POST http://localhost:8002/v1/payments/pay_d5e07a89fb8841bd/capture \"HTTP/1.1 200 OK\"", "level": "info", "timestamp": "2026-12-06T09:01:34.152778Z"}
+{"event": "HTTP Request: GET http://localhost:8002/v1/attempts/6719645f-2c27-5c7b-a323-6b75087ca500 \"HTTP/1.1 200 OK\"", "level": "info", "timestamp": "2026-12-06T09:03:33.633334Z"}
+{"event": "sweeper stopped", "level": "info", "timestamp": "2026-12-06T09:07:15.188282Z"}
+{"event": "sweeper started (every 1.00s)", "level": "info", "timestamp": "2026-12-06T09:11:48.782377Z"}
+{"event": "HTTP Request: POST http://localhost:8002/v1/payments/pay_df0422b8329f440c/capture \"HTTP/1.1 200 OK\"", "level": "info", "timestamp": "2026-12-06T09:12:02.611818Z"}
+{"event": "HTTP Request: POST http://localhost:8002/v1/payments/pay_98df75e5f36c4ef4/capture \"HTTP/1.1 200 OK\"", "level": "info", "timestamp": "2026-12-06T09:12:03.751548Z"}
+{"event": "HTTP Request: POST http://localhost:8002/v1/payments/pay_4acca0956f9e4432/capture \"HTTP/1.1 200 OK\"", "level": "info", "timestamp": "2026-12-06T09:12:04.931620Z"}
+{"event": "HTTP Request: POST http://localhost:8002/v1/payments/pay_a6d20d9a00784a47/capture \"HTTP/1.1 200 OK\"", "level": "info", "timestamp": "2026-12-06T09:12:06.118427Z"}
+{"event": "sweeper started (every 1.00s)", "level": "info", "timestamp": "2026-12-06T09:12:34.282646Z"}
+{"event": "sweeper stopped", "level": "info", "timestamp": "2026-12-06T09:19:47.885877Z"}
+{"event": "sweeper started (every 1.00s)", "level": "info", "timestamp": "2026-12-06T10:22:07.399453Z"}
+{"event": "sweeper started (every 1.00s)", "level": "info", "timestamp": "2026-12-06T10:22:53.561594Z"}
+{"event": "sweeper pass failed", "exc_info": ["<class 'sqlalchemy.exc.OperationalError'>", "OperationalError('(sqlalchemy.dialects.postgresql.asyncpg.OperationalError) the database system is shutting down')", "<traceback object at 0x10e1ed680>"], "level": "error", "timestamp": "2026-12-06T10:23:22.412448Z"}
+{"event": "sweeper pass failed", "exc_info": ["<class 'sqlalchemy.exc.OperationalError'>", "OperationalError('(sqlalchemy.dialects.postgresql.asyncpg.OperationalError) the database system is shutting down')", "<traceback object at 0x10e04e140>"], "level": "error", "timestamp": "2026-12-06T10:23:23.418586Z"}
+{"event": "sweeper pass failed", "exc_info": ["<class 'sqlalchemy.exc.OperationalError'>", "OperationalError('(sqlalchemy.dialects.postgresql.asyncpg.OperationalError) the database system is shutting down')", "<traceback object at 0x10e04ce40>"], "level": "error", "timestamp": "2026-12-06T10:23:24.426475Z"}
+{"event": "sweeper pass failed", "exc_info": ["<class 'ConnectionError'>", "ConnectionError('unexpected connection_lost() call')", "<traceback object at 0x10e1eca80>"], "level": "error", "timestamp": "2026-12-06T10:23:25.440561Z"}
+{"event": "sweeper stopped", "level": "info", "timestamp": "2026-12-06T10:27:54.095916Z"}

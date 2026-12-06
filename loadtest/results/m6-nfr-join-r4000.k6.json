@@ -1,0 +1,17 @@
+{
+  "endpoint": "join",
+  "rate": 4000,
+  "requests": 32326,
+  "achieved_rps": 3178,
+  "failed_rate": 0.26294623522860855,
+  "dropped": 7525,
+  "p50": 61.2918965,
+  "p95": 173.8655624999998,
+  "p99": 261.8698537499999,
+  "max": 553.415251,
+  "status_2xx": 23826,
+  "status_4xx": 8500,
+  "status_429": 8500,
+  "status_5xx": 0,
+  "status_none": 0
+}
