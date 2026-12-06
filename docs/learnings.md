@@ -4,6 +4,23 @@ Concepts we picked up along the way, in our own words, newest first.
 
 <!-- Format: ## Concept — one-paragraph explanation, where it showed up, link to ADR/code -->
 
+## Modular monolith and process roles
+
+"Monolith vs microservices" hides two separate choices: **how the code is split** (modules or
+repos) and **how it's deployed** (one process type or several). A modular monolith is one codebase
+with enforced module boundaries, started through several entrypoints (**process roles**). Each
+role scales and crashes on its own. That gives most of what people want from microservices,
+independent scaling and contained failures, without network calls between our own modules or a
+pipeline per service.
+
+What keeps a later split cheap:
+- **Data ownership.** One schema per module, with no cross-module joins or foreign keys.
+- **Facades that act as if they were remote.** Plain data in and out, and idempotent calls.
+
+Skip those and you get a "distributed monolith": separate services that still have to deploy
+together because they share tables.
+Showed up in: [ADR-0005](adr/0005-modular-monolith-with-separate-process-roles.md).
+
 ## Three outcomes of a remote call
 
 Every call to another system (a gateway, another context, another store) ends in one of

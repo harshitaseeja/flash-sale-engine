@@ -1,7 +1,7 @@
 # 01 · Architecture (draft for discussion)
 
 > Status: **proposed**. Debate points are marked 🔶. The related ADRs are 0005 (deployment
-> shape), 0006 (code organisation) and 0007 (tech stack).
+> shape, accepted), 0006 (code organisation) and 0007 (tech stack).
 
 ## 1. Strategic design: which parts deserve the most care?
 
@@ -104,9 +104,11 @@ transaction, so that its rules (**invariants**) always hold.
 
 ## 6. Process roles: one codebase, several entrypoints
 
+Decided in [ADR-0005](adr/0005-modular-monolith-with-separate-process-roles.md): a modular monolith. Each entrypoint wires only the contexts it needs. There's one Postgres instance with a schema per context and no cross-schema joins. Facades act as if they were remote. Every row and key is scoped by `merchant_id` and `drop_id`.
+
 | Process | Scales with | Notes |
 |---|---|---|
-| `admission-api` | Waiting users (the biggest read load) | Join and status endpoints. Touches only Redis. Deployed separately from the rest (the SeatGeek lesson) |
+| `admission-api` | Waiting users (the biggest read load) | Join and status endpoints. Touches only Redis and imports no other context (enforced by import-linter). Deployed separately from the rest (the SeatGeek lesson) |
 | `checkout-api` | Admitted buyers | Checkout, payment and merchant endpoints |
 | `admission-ticker` | One per drop (leader) | Advances the serving counter |
 | `sweeper` | Number of active holds | Expires reservations (Checkout) and leases (Inventory) |
@@ -116,6 +118,6 @@ transaction, so that its rules (**invariants**) always hold.
 ## 7. Open debate points 🔶
 
 1. ~~Split `Hold` (Inventory) from `Reservation` (Checkout)?~~ **Decided:** yes, with leases and no shared transaction ([ADR-0010](adr/0010-inventory-owns-leased-hold-checkout-owns-reservation.md))
-2. A modular monolith first, or services? ([ADR-0005](adr/0005-modular-monolith-with-separate-process-roles.md))
+2. ~~A modular monolith first, or services?~~ **Decided:** a modular monolith with process roles, plus four rules that keep extraction cheap ([ADR-0005](adr/0005-modular-monolith-with-separate-process-roles.md))
 3. How much DDD? Full tactical patterns everywhere, or only in core contexts? ([ADR-0006](adr/0006-hexagonal-per-context-ddd-where-it-pays.md))
 4. Stack choices, especially ORM versus explicit SQL, and async versus sync. ([ADR-0007](adr/0007-tech-stack.md))
