@@ -1,0 +1,19 @@
+# Local stack. M0 needs only Postgres; PgBouncer arrives in M1 and Redis in M2 (ADR-0007).
+# Postgres is pinned to its own CPUs inside the Docker VM so the k6 load generator
+# (run with --cpuset-cpus on different CPUs) doesn't compete with it (ADR-0007 §11).
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: flashsale
+      POSTGRES_PASSWORD: flashsale
+      POSTGRES_DB: flashsale
+    ports:
+      - "5432:5432"
+    cpuset: "0-3"
+    command: ["postgres", "-c", "max_connections=200"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flashsale"]
+      interval: 2s
+      timeout: 2s
+      retries: 20

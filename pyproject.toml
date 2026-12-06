@@ -1,0 +1,88 @@
+[project]
+name = "flashsale"
+version = "0.0.0"
+description = "Flash-sale and dynamic queueing engine (learning project)"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "sqlalchemy[asyncio]>=2.0",
+    "asyncpg",
+    "alembic",
+    "pydantic-settings",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "hypothesis",
+    "testcontainers[postgres]",
+    "httpx",
+    "ruff",
+    "mypy",
+    "import-linter",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/flashsale"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+markers = ["integration: needs Docker (real Postgres via testcontainers)"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC", "RUF"]
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+mypy_path = "src"
+packages = ["flashsale"]
+
+[[tool.mypy.overrides]]
+module = ["asyncpg.*", "testcontainers.*"]
+ignore_missing_imports = true
+
+[tool.importlinter]
+root_package = "flashsale"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Inventory layers: adapters -> application -> domain"
+type = "layers"
+layers = [
+    "flashsale.inventory.adapters",
+    "flashsale.inventory.application",
+    "flashsale.inventory.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain code imports no framework or DB library (ADR-0006 rule 1)"
+type = "forbidden"
+source_modules = ["flashsale.inventory.domain", "flashsale.shared"]
+forbidden_modules = ["fastapi", "starlette", "pydantic", "sqlalchemy", "asyncpg", "alembic"]
+
+[[tool.importlinter.contracts]]
+name = "Only entrypoints wire things together; nothing imports them (ADR-0006 rule 3)"
+type = "forbidden"
+source_modules = ["flashsale.inventory", "flashsale.shared"]
+forbidden_modules = ["flashsale.entrypoints"]
+
+[[tool.importlinter.contracts]]
+name = "Shared kernel knows no bounded context"
+type = "forbidden"
+source_modules = ["flashsale.shared"]
+forbidden_modules = ["flashsale.inventory"]
