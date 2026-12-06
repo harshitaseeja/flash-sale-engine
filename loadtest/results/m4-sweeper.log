@@ -1,0 +1,9 @@
+INFO:flashsale.loop:sweeper started (every 1.00s)
+INFO:httpx:HTTP Request: GET http://localhost:8002/v1/attempts/3e913326-e737-50e7-95e8-cb9a215304fb "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://localhost:8002/v1/attempts/454cf61a-f013-5ec5-8b84-13a6bd2b6341 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: POST http://localhost:8002/v1/payments/pay_c53f753744b541d1/capture "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://localhost:8002/v1/attempts/5d0aaf11-2ebf-55ba-ae03-7ca3c31b5949 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: POST http://localhost:8002/v1/payments/pay_8d9d18ef0a394585/capture "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: GET http://localhost:8002/v1/attempts/bff4b930-4c80-5312-93ad-321b4c7e58c6 "HTTP/1.1 200 OK"
+INFO:httpx:HTTP Request: POST http://localhost:8002/v1/payments/pay_48ab4d0f19f0418f/capture "HTTP/1.1 200 OK"
+INFO:flashsale.loop:sweeper stopped

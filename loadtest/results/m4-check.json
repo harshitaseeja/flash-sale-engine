@@ -1,0 +1,28 @@
+{
+ "inventory": {
+  "counters": {
+   "total": 100,
+   "available": 0,
+   "held": 0,
+   "sold": 100
+  },
+  "oversold_by": 0,
+  "problems": []
+ },
+ "reconcile": [],
+ "reservations": {
+  "confirmed": 100,
+  "released": 9,
+  "failed": 4
+ },
+ "release_reasons": {
+  "expired": 9
+ },
+ "confirmed_units": 100,
+ "open_obligations": 0,
+ "payments": {
+  "captured": 100,
+  "failed_capture": 4,
+  "declined": 6
+ }
+}

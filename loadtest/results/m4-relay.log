@@ -1,0 +1,2 @@
+INFO:flashsale.loop:outbox-relay started (every 0.20s)
+INFO:flashsale.loop:outbox-relay stopped
