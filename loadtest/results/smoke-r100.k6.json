@@ -1,0 +1,19 @@
+{
+  "tag": "smoke-r100",
+  "rate": 100,
+  "duration": "5s",
+  "stock": 100,
+  "drop_id": "0c44fd50-eae9-4c0a-b8e0-183626c030ea",
+  "requests": 502,
+  "achieved_rps": 100,
+  "dropped_iterations": 0,
+  "holds_granted": 103,
+  "holds_sold_out": 398,
+  "holds_failed": 0,
+  "latency_ms": {
+    "p50": 4.144167,
+    "p95": 6.083631599999998,
+    "p99": 12.260953419999986,
+    "max": 32.113
+  }
+}

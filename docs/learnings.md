@@ -4,6 +4,19 @@ Concepts we picked up along the way, in our own words, newest first.
 
 <!-- Format: ## Concept — one-paragraph explanation, where it showed up, link to ADR/code -->
 
+## Race bugs get worse exactly when you're busiest
+
+A race window is the time between "read" and "write". How many requests overlap inside it is
+Little's Law again: in flight = arrival rate × time in system. When the system slows down
+(a spike, a GC pause, a saturated pool), time in system grows, more requests overlap, and a race
+that was rare becomes the norm.
+
+In M0 the same 1,000 req/s oversold by 183 units at 1 ms median latency, and by 3,651 units when
+p99 latency spiked to 621 ms. A second lesson: the lost update corrupted the counters themselves,
+which kept saying `held = 100`. Only adding up the hold records showed the truth. **Audit against
+the records, never against the counter you suspect.**
+Showed up in: [experiments/m0-naive-oversell.md](experiments/m0-naive-oversell.md).
+
 ## Open vs closed load models (coordinated omission)
 
 A **closed** load generator runs a fixed number of virtual users, and each waits for its reply

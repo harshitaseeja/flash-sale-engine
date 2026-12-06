@@ -1,0 +1,19 @@
+{
+  "tag": "m0-r500-3",
+  "rate": 500,
+  "duration": "5s",
+  "stock": 100,
+  "drop_id": "4d1220e7-f896-4ae7-acb0-0f712156ed5a",
+  "requests": 2502,
+  "achieved_rps": 128,
+  "dropped_iterations": 0,
+  "holds_granted": 114,
+  "holds_sold_out": 2387,
+  "holds_failed": 0,
+  "latency_ms": {
+    "p50": 1.292854,
+    "p95": 3.321058,
+    "p99": 11.65796041,
+    "max": 26.398458
+  }
+}
