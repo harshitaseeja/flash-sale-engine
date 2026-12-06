@@ -1,10 +1,10 @@
-"""Model-based test: the StockPool reference model vs the naive Postgres adapter (ADR-0006).
+"""Model-based test: the StockPool reference model vs every Postgres adapter (ADR-0006).
 
 Hypothesis generates random sequences of hold / release / commit / revert / time passing /
 lease expiry, runs each step against BOTH, and requires identical answers and identical books.
 
-M0 lesson: **this test passes.** Run one operation at a time, the naive adapter is correct.
-Its bug only exists under concurrency (see test_naive_postgres_concurrency.py). Sequential
+M0 lesson: **this passes even for the naive adapter.** Run one operation at a time, it is
+correct. Its bug only exists under concurrency (see test_postgres_concurrency.py). Sequential
 correctness is necessary, not sufficient.
 """
 
@@ -27,15 +27,16 @@ from hypothesis.stateful import (
 )
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-from flashsale.inventory.adapters.postgres_naive import NaivePostgresLedger
 from flashsale.inventory.domain.stock_pool import StockPool
 from flashsale.shared.clock import FakeClock
 from tests.conftest import truncate_inventory
+from tests.support.ledgers import FACTORIES
 
 pytestmark = pytest.mark.integration
 
 
-def test_naive_adapter_matches_model_one_step_at_a_time(pg_url: str) -> None:
+@pytest.mark.parametrize("adapter", list(FACTORIES))
+def test_adapter_matches_model_one_step_at_a_time(pg_url: str, adapter: str) -> None:
     with asyncio.Runner() as runner:
         engine = create_async_engine(pg_url, pool_size=2, max_overflow=0)
 
@@ -50,7 +51,7 @@ def test_naive_adapter_matches_model_one_step_at_a_time(pg_url: str) -> None:
                 self.clock = FakeClock()
                 self.drop_id = uuid4()
                 self.model = StockPool(self.drop_id, 0)
-                self.real = NaivePostgresLedger(engine, clock=self.clock)
+                self.real = FACTORIES[adapter](engine, self.clock)
 
             @initialize(total=st.integers(0, 25))
             def create_pool(self, total: int) -> None:

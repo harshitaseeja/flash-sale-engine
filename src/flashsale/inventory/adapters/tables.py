@@ -1,7 +1,8 @@
 """Inventory's tables, in its own Postgres schema (ADR-0005 rule 1: schema per context).
 
-M0 deliberately has no CHECK constraints (e.g. `available >= 0`). Constraints are one of the
-fixes M1 will measure; adding them now would hide the bug M0 exists to show.
+Migration 0002 (M1) adds CHECK constraints: counters non-negative and adding up to `total`,
+`qty > 0`, and a known `state`. They live in the migrations, not here, because this module only
+describes columns for queries.
 """
 
 from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, MetaData, Table, Text, Uuid

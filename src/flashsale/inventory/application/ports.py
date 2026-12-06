@@ -27,6 +27,10 @@ class UnknownPool(Exception):
     pass
 
 
+class LedgerBusy(Exception):
+    """The store gave up under contention (e.g. too many serialization retries). Retryable."""
+
+
 class StockLedger(Protocol):
     async def create_pool(self, drop_id: UUID, total: int) -> None: ...
 

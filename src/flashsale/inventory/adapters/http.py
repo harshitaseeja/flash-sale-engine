@@ -17,7 +17,7 @@ from flashsale.inventory.application.facade import (
     PoolSnapshot,
     UnknownPool,
 )
-from flashsale.inventory.application.ports import PoolAlreadyExists
+from flashsale.inventory.application.ports import LedgerBusy, PoolAlreadyExists
 from flashsale.inventory.domain.stock_pool import Held
 from flashsale.shared.clock import Clock
 
@@ -116,6 +116,10 @@ def install(app: FastAPI, facade: InventoryFacade, clock: Clock) -> None:
     async def invalid(_: Request, exc: Exception) -> JSONResponse:
         return JSONResponse({"error": "invalid_request", "detail": str(exc)}, 422)
 
+    async def busy(_: Request, exc: Exception) -> JSONResponse:
+        return JSONResponse({"error": "busy", "detail": str(exc)}, 503, {"Retry-After": "1"})
+
+    app.add_exception_handler(LedgerBusy, busy)
     app.add_exception_handler(UnknownPool, unknown_pool)
     app.add_exception_handler(PoolAlreadyExists, pool_exists)
     app.add_exception_handler(InvalidRequest, invalid)

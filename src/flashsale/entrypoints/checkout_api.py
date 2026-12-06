@@ -10,10 +10,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from flashsale.inventory.adapters import http as inventory_http
-from flashsale.inventory.adapters.postgres_naive import NaivePostgresLedger
+from flashsale.inventory.adapters.postgres_guarded import GuardedPostgresLedger
+from flashsale.inventory.adapters.postgres_read_decide_write import Control, ReadDecideWriteLedger
 from flashsale.inventory.application.facade import InventoryFacade
 from flashsale.inventory.application.ports import StockLedger
 from flashsale.shared.clock import Clock, SystemClock
@@ -24,6 +25,15 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://flashsale:flashsale@localhost:5432/flashsale"
     db_pool_size: int = 20
+    # "guarded" (the M1 default), or a read-decide-write Control: none (M0's naive adapter),
+    # row_locks, repeatable_read, serializable. Swappable so M1 can measure each one.
+    inventory_adapter: str = "guarded"
+
+
+def build_ledger(engine: AsyncEngine, adapter: str) -> StockLedger:
+    if adapter == "guarded":
+        return GuardedPostgresLedger(engine)
+    return ReadDecideWriteLedger(engine, Control(adapter))
 
 
 def create_app(
@@ -39,7 +49,7 @@ def create_app(
         engine = create_async_engine(
             settings.database_url, pool_size=settings.db_pool_size, max_overflow=0
         )
-        ledger = NaivePostgresLedger(engine)
+        ledger = build_ledger(engine, settings.inventory_adapter)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
