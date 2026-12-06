@@ -43,7 +43,7 @@ def test_adapter_matches_model_one_step_at_a_time(pg_url: str, adapter: str) -> 
         def run[T](coro: Coroutine[Any, Any, T]) -> T:
             return runner.run(coro)
 
-        class ModelVsNaivePostgres(RuleBasedStateMachine):
+        class ModelVsPostgresAdapter(RuleBasedStateMachine):
             holds = Bundle("holds")
 
             def __init__(self) -> None:
@@ -106,7 +106,7 @@ def test_adapter_matches_model_one_step_at_a_time(pg_url: str, adapter: str) -> 
 
         try:
             run_state_machine_as_test(
-                ModelVsNaivePostgres,
+                ModelVsPostgresAdapter,
                 settings=settings(
                     max_examples=40,
                     stateful_step_count=25,

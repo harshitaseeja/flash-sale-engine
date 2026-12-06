@@ -126,6 +126,11 @@ PRECHECK = _sql(f"""
 
 
 class GuardedPostgresLedger(PostgresLedgerBase):
+    # Subclasses (e.g. the sharded ledger) swap in their own transition statements.
+    RELEASE_SQL: TextClause = RELEASE
+    COMMIT_SQL: TextClause = COMMIT
+    REVERT_SQL: TextClause = REVERT
+
     async def hold(
         self, drop_id: UUID, hold_id: UUID, qty: int, lease_until: datetime
     ) -> HoldResult:
@@ -183,7 +188,7 @@ class GuardedPostgresLedger(PostgresLedgerBase):
         }
         if ":now" in str(stmt):
             params["now"] = self._now_param()
-        lease_matters = stmt is COMMIT
+        lease_matters = stmt is self.COMMIT_SQL
         for _ in range(TRANSITION_ATTEMPTS):
             async with self._engine.begin() as conn:
                 if await conn.scalar(stmt, params) is not None:
@@ -200,19 +205,25 @@ class GuardedPostgresLedger(PostgresLedgerBase):
         raise LedgerBusy(f"hold {hold_id} kept changing under us")
 
     async def release(self, hold_id: UUID) -> ReleaseResult:
-        moved, state = await self._try(RELEASE, hold_id, HoldState.ACTIVE, HoldState.RELEASED)
+        moved, state = await self._try(
+            self.RELEASE_SQL, hold_id, HoldState.ACTIVE, HoldState.RELEASED
+        )
         if moved or state is HoldState.RELEASED:
             return ReleaseResult.RELEASED
         return ReleaseResult.UNKNOWN_HOLD if state is None else ReleaseResult.NOT_ACTIVE
 
     async def commit(self, hold_id: UUID) -> CommitResult:
-        moved, state = await self._try(COMMIT, hold_id, HoldState.ACTIVE, HoldState.COMMITTED)
+        moved, state = await self._try(
+            self.COMMIT_SQL, hold_id, HoldState.ACTIVE, HoldState.COMMITTED
+        )
         if moved or state is HoldState.COMMITTED:
             return CommitResult.SOLD
         return CommitResult.UNKNOWN_HOLD if state is None else CommitResult.REFUSED
 
     async def revert(self, hold_id: UUID) -> RevertResult:
-        moved, state = await self._try(REVERT, hold_id, HoldState.COMMITTED, HoldState.REVERTED)
+        moved, state = await self._try(
+            self.REVERT_SQL, hold_id, HoldState.COMMITTED, HoldState.REVERTED
+        )
         if moved or state is HoldState.REVERTED:
             return RevertResult.REVERTED
         return RevertResult.UNKNOWN_HOLD if state is None else RevertResult.NOT_COMMITTED

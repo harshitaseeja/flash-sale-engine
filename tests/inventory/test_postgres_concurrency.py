@@ -81,3 +81,34 @@ async def test_each_hold_ends_exactly_once(clean_engine: AsyncEngine, adapter: s
     audit = await ledger.audit(drop_id)
     assert audit is not None
     assert audit.problems == []
+
+
+@pytest.mark.parametrize("adapter", [a for a in FACTORIES if a != "none"])
+async def test_multi_unit_holds_and_releases_race_without_errors(
+    clean_engine: AsyncEngine, adapter: str
+) -> None:
+    """Multi-unit holds and releases at once, on a tiny pool. For the sharded ledger this forces
+    holds that span shards and the lock-every-shard slow path, racing releases that touch the
+    same shards in another order: the recipe for a deadlock. Nothing may escape except
+    LedgerBusy, and the books must balance afterwards."""
+    ledger = FACTORIES[adapter](clean_engine, None)
+    lease_until = datetime.now(UTC) + timedelta(minutes=10)
+    for _ in range(100):
+        drop_id = uuid4()
+        # 6 units in 3 shards of 2: no shard can satisfy qty 3, so every hold below spans shards.
+        await ledger.create_pool(drop_id, 6)
+        first = [uuid4() for _ in range(2)]
+        for h in first:
+            await ledger.hold(drop_id, h, 3, lease_until)
+        results = await asyncio.gather(
+            *(ledger.release(h) for h in first),
+            *(ledger.hold(drop_id, uuid4(), 3, lease_until) for _ in range(4)),
+            return_exceptions=True,
+        )
+        unexpected = [
+            r for r in results if isinstance(r, BaseException) and not isinstance(r, LedgerBusy)
+        ]
+        assert not unexpected, unexpected[:2]
+        audit = await ledger.audit(drop_id)
+        assert audit is not None
+        assert audit.problems == []

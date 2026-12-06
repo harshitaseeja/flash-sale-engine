@@ -1,0 +1,22 @@
+delay=0.001s layout=sharded shards=16 clients=32 tps=3251
+delay=0.001s layout=sharded shards=16 clients=64 tps=4002
+delay=0.001s layout=sharded shards=32 clients=32 tps=4866
+delay=0.001s layout=sharded shards=32 clients=64 tps=6612
+units, 60 s, no delay, 32 clients:
+progress: 10.0 s, 9.6 tps, lat 2561.976 ms stddev 182.352, 0 failed
+progress: 20.0 s, 8716.1 tps, lat 4.513 ms stddev 71.127, 0 failed
+progress: 30.0 s, 18074.3 tps, lat 1.769 ms stddev 1.962, 0 failed
+progress: 40.0 s, 21118.5 tps, lat 1.513 ms stddev 0.827, 0 failed
+progress: 50.0 s, 18222.3 tps, lat 1.754 ms stddev 1.730, 0 failed
+progress: 60.0 s, 14205.0 tps, lat 2.249 ms stddev 1.717, 0 failed
+sharded(8), 60 s, no delay, 32 clients:
+progress: 10.0 s, 11025.0 tps, lat 2.898 ms stddev 3.647, 0 failed
+progress: 20.0 s, 13513.6 tps, lat 2.367 ms stddev 5.045, 0 failed
+progress: 30.0 s, 15025.3 tps, lat 2.129 ms stddev 2.109, 0 failed
+progress: 40.0 s, 13244.9 tps, lat 2.416 ms stddev 2.485, 0 failed
+progress: 50.0 s, 12908.9 tps, lat 2.478 ms stddev 3.823, 0 failed
+progress: 60.0 s, 10875.2 tps, lat 2.939 ms stddev 3.041, 0 failed
+progress: 5.0 s, 6428.9 tps, lat 4.926 ms stddev 24.704, 0 failed
+progress: 10.0 s, 11669.8 tps, lat 2.741 ms stddev 3.197, 0 failed
+progress: 15.0 s, 11274.2 tps, lat 2.836 ms stddev 1.784, 0 failed
+progress: 20.0 s, 11822.5 tps, lat 2.702 ms stddev 1.990, 0 failed

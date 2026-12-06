@@ -14,6 +14,7 @@ import os
 import random
 import time
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from uuid import UUID, uuid4
 
 import pytest
@@ -78,12 +79,29 @@ async def test_concurrent_histories_are_linearizable(
         await ledger.create_pool(drop_id, STOCK)
         history: list[Op] = []
         known: list[UUID] = []
-        await asyncio.gather(
-            *(_client(ledger, c, drop_id, known, history, rng) for c in range(CLIENTS))
-        )
-        ok, _ = check(history, lambda d=drop_id: StockPool(d, STOCK))
-        assert ok, f"round {round_no}: no valid order explains these {len(history)} answers:\n" + (
-            "\n".join(
-                f"  c{o.client} {o.name}({str(o.hold_id)[:8]}) -> {o.result}" for o in history
+        try:
+            await asyncio.gather(
+                *(_client(ledger, c, drop_id, known, history, rng) for c in range(CLIENTS))
             )
-        )
+            ok, _ = check(history, lambda d=drop_id: StockPool(d, STOCK))
+            error = None
+        except Exception as e:  # keep the evidence, then fail
+            ok, error = False, e
+        if not ok:
+            report = _dump(adapter, round_no, history, error)
+            pytest.fail(f"round {round_no}: not linearizable or errored; history in {report}")
+
+
+def _dump(adapter: str, round_no: int, history: list[Op], error: Exception | None) -> Path:
+    """Intermittent failures must leave evidence (one failure in M2 left none)."""
+    out = Path(__file__).resolve().parents[2] / ".test-failures"
+    out.mkdir(exist_ok=True)
+    path = out / f"linearizability-{adapter}-round{round_no}-{time.time_ns()}.txt"
+    lines = [f"adapter={adapter} round={round_no} error={error!r}"]
+    lines += [
+        f"c{o.client} {o.name}({o.hold_id}) qty={o.qty} "
+        f"[{o.invoked_ns}..{o.returned_ns}] -> {o.result}"
+        for o in sorted(history, key=lambda o: o.invoked_ns)
+    ]
+    path.write_text("\n".join(lines) + "\n")
+    return path

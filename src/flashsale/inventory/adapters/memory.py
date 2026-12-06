@@ -11,6 +11,7 @@ from flashsale.inventory.application.ports import PoolAlreadyExists, UnknownPool
 from flashsale.inventory.domain.stock_pool import (
     CommitResult,
     HoldResult,
+    HoldState,
     PoolAudit,
     PoolSnapshot,
     ReleaseResult,
@@ -72,3 +73,18 @@ class InMemoryLedger:
 
     async def expire_leases(self, drop_id: UUID) -> int:
         return self._pool(drop_id).expire(self._clock.now())
+
+    async def hold_states(self, drop_id: UUID) -> dict[UUID, HoldState]:
+        pool = self._pools.get(drop_id)
+        return {} if pool is None else {h: hold.state for h, hold in pool.holds.items()}
+
+    async def drops_with_expired_leases(self, limit: int) -> list[UUID]:
+        now = self._clock.now()
+        due = [
+            drop_id
+            for drop_id, pool in self._pools.items()
+            if any(
+                h.state is HoldState.ACTIVE and now >= h.lease_until for h in pool.holds.values()
+            )
+        ]
+        return due[:limit]

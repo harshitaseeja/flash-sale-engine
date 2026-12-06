@@ -1,0 +1,21 @@
+{
+  "tag": "m2-pgb-pgbouncer-w8-r3000-2",
+  "adapter": "guarded",
+  "rate": 3000,
+  "duration": "5s",
+  "stock": 10000000,
+  "drop_id": "37752f35-136f-46c6-a77e-5349c0df8992",
+  "requests": 7912,
+  "achieved_rps": 233,
+  "dropped_iterations": 7091,
+  "holds_granted": 7383,
+  "holds_sold_out": 0,
+  "holds_busy": 0,
+  "holds_failed": 528,
+  "latency_ms": {
+    "p50": 857.5206805,
+    "p95": 2990.7158333499997,
+    "p99": 3161.94589112,
+    "max": 5962.884405
+  }
+}

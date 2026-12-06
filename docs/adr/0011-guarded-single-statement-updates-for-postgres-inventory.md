@@ -1,6 +1,6 @@
 # 0011. In Postgres, Inventory uses guarded single-statement updates
 
-- **Status:** Proposed (2026-12-06). We accept it, or replace it, as part of the M2 store decision.
+- **Status:** Accepted (2026-12-06) as the *technique*. [ADR-0012](0012-inventory-store-sharded-postgres-counters.md) applies it per shard instead of to one row.
 - **Date:** 2026-12-06
 - **Deciders:** Harshit, Claude
 - **Evidence:** [experiments/m1-correct-in-postgres.md](../experiments/m1-correct-in-postgres.md)

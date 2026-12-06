@@ -12,6 +12,7 @@ from uuid import UUID
 from flashsale.inventory.domain.stock_pool import (
     CommitResult,
     HoldResult,
+    HoldState,
     PoolAudit,
     PoolSnapshot,
     ReleaseResult,
@@ -49,3 +50,11 @@ class StockLedger(Protocol):
     async def revert(self, hold_id: UUID) -> RevertResult: ...
 
     async def expire_leases(self, drop_id: UUID) -> int: ...
+
+    async def hold_states(self, drop_id: UUID) -> dict[UUID, HoldState]:
+        """Every hold of one drop and its state, for reconciliation (ADR-0010 section 4)."""
+        ...
+
+    async def drops_with_expired_leases(self, limit: int) -> list[UUID]:
+        """Drops that have at least one ACTIVE hold whose lease has ended (store's clock)."""
+        ...

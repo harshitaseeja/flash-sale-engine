@@ -1,0 +1,21 @@
+{
+  "tag": "m2-pgb-direct-w4-r3000-2",
+  "adapter": "guarded",
+  "rate": 3000,
+  "duration": "5s",
+  "stock": 10000000,
+  "drop_id": "181e7e93-e7ae-4d67-9d79-2c7fa736a2a7",
+  "requests": 8084,
+  "achieved_rps": 266,
+  "dropped_iterations": 6919,
+  "holds_granted": 8082,
+  "holds_sold_out": 0,
+  "holds_busy": 0,
+  "holds_failed": 1,
+  "latency_ms": {
+    "p50": 1470.2672714999999,
+    "p95": 3646.3918574,
+    "p99": 3764.2137805,
+    "max": 5681.502002
+  }
+}

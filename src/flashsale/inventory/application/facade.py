@@ -11,23 +11,29 @@ from uuid import UUID
 from flashsale.inventory.application.ports import StockLedger, UnknownPool
 from flashsale.inventory.domain.stock_pool import (
     CommitResult,
+    Held,
     HoldResult,
+    HoldState,
     InvalidRequest,
     PoolAudit,
     PoolSnapshot,
     ReleaseResult,
     RevertResult,
+    SoldOut,
 )
 
 __all__ = [
     "CommitResult",
+    "Held",
     "HoldResult",
+    "HoldState",
     "InvalidRequest",
     "InventoryFacade",
     "PoolAudit",
     "PoolSnapshot",
     "ReleaseResult",
     "RevertResult",
+    "SoldOut",
     "UnknownPool",
 ]
 
@@ -69,3 +75,9 @@ class InventoryFacade:
 
     async def expire_leases(self, drop_id: UUID) -> int:
         return await self.ledger.expire_leases(drop_id)
+
+    async def hold_states(self, drop_id: UUID) -> dict[UUID, HoldState]:
+        return await self.ledger.hold_states(drop_id)
+
+    async def drops_with_expired_leases(self, limit: int = 100) -> list[UUID]:
+        return await self.ledger.drops_with_expired_leases(limit)

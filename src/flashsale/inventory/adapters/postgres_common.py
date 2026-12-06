@@ -60,6 +60,23 @@ class PostgresLedgerBase:
         ).one_or_none()
         return None if row is None else PoolSnapshot(*row)
 
+    async def hold_states(self, drop_id: UUID) -> dict[UUID, HoldState]:
+        async with self._engine.connect() as conn:
+            rows = await conn.execute(
+                select(holds.c.hold_id, holds.c.state).where(holds.c.drop_id == drop_id)
+            )
+            return {hold_id: HoldState(state) for hold_id, state in rows}
+
+    async def drops_with_expired_leases(self, limit: int) -> list[UUID]:
+        async with self._engine.connect() as conn:
+            rows = await conn.execute(
+                select(holds.c.drop_id)
+                .where(holds.c.state == HoldState.ACTIVE, holds.c.lease_until <= self._now())
+                .group_by(holds.c.drop_id)
+                .limit(limit)
+            )
+            return [drop_id for (drop_id,) in rows]
+
     async def audit(self, drop_id: UUID) -> PoolAudit | None:
         async with self._engine.connect() as conn:
             if (snap := await self._snapshot(conn, drop_id)) is None:
