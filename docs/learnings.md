@@ -4,6 +4,224 @@ Concepts we picked up along the way, in our own words, newest first.
 
 <!-- Format: ## Concept — one-paragraph explanation, where it showed up, link to ADR/code -->
 
+## Single-threaded stores turn O(n) into "everyone waits"
+
+Redis runs one command (or Lua script) at a time. That's what makes our scripts atomic, and it's
+also why a script that touches half a million entries stops *every* other client for its whole
+duration: 1.7 s in our measurement, at T0, the busiest second of a sale. The fix was to move the
+randomness to where the work is naturally spread out: each buyer gets a random priority when they
+join, so "closing" the pre-queue at T0 is a flag flip (0.25 ms). Find the work your design
+concentrates into one moment, and spread it over the moments that are already happening.
+Showed up in: ADR-0014 amendment 2, decision log D-037.
+
+## Measure your own "obviously right" decisions
+
+Turning on connection pre-ping (check each pooled database connection before use) sounded like
+pure robustness, and I decided it without measuring (D-031). Measuring the reserve call in
+isolation showed it cut throughput about 30×: one request takes about 7 pooled connections,
+and each paid a ping. The optimistic alternative (let a dead connection fail once, answer
+503, and let the idempotent client retry) was then re-verified under a real database restart:
+zero errors. The cost of robustness has to be weighed against how often you actually need it,
+and against what else already covers that case.
+Showed up in: decision log D-036, M6.
+
+## Shed load by Little's Law, or the shedder never fires
+
+Our load shedder refused new requests above 500 in flight per worker. At 8,000 joins/s offered,
+throughput *collapsed* from about 2,000/s to 1,290/s with p99 at 824 ms, and the shedder never
+triggered. Little's Law said why: about 1,300 req/s × 0.1 s is only about 35 requests in flight
+per worker, so the work queued in the event loop instead of in our counter. Sized from the
+service's own rate and target latency (64 per worker for the CPU-bound admission-api, 256 for
+the gateway-bound checkout-api), the same overload gave about 4,300/s of useful work at p99
+137 ms, with the rest told 429. A limit nobody ever reaches isn't a limit.
+Showed up in: decision log D-033, M6.
+
+## "Not found" is not "no"
+
+We'd learned that a remote call has three outcomes: yes, no, unknown. Fault injection found a
+fourth disguise of "unknown": asking the gateway "did this payment happen?" and hearing "I've
+never heard of it". That's a definite answer about *now*, not about the future. The authorise
+request was still on its way and landed a moment later. Treating "not found" as "declined"
+orphaned an authorised payment. The rule: absence of evidence becomes evidence of absence only
+once enough time has passed that nothing could still be in flight (here 60 s, against a 2 s
+request timeout). Until then, it's unknown.
+Showed up in: M6 fault injection, decision log D-032.
+
+## Health of the parts isn't health of the whole: inject faults into real processes
+
+Ten in-process crash tests and a chaos property test (all green) still missed a race that needs
+two *separate processes* (a buyer's request and the sweeper) talking to a slow gateway at once.
+`kill -9`, database restarts, a frozen Redis, and two tickers fighting for leadership, all during
+a live sale, are what found it. In-process fault injection proves your recovery logic.
+Process-level fault injection proves your timing assumptions.
+Showed up in: [loadtest/m6_faults.sh](../loadtest/m6_faults.sh).
+
+## Test your tests: mutation checks
+
+A property test that throws random operations at a system and stays green might be proving
+nothing: maybe it never reaches the interesting paths. Our chaos test passed with the "void the
+payment" step deliberately disabled, because random walks almost never produced an authorised
+payment whose lease had expired. The cure is to break the code on purpose (a *mutant*) and
+require the test to fail. Then improve the test until it does: here, a rule aimed at the rare
+path, plus wider time jumps. Mutation testing measures the tests, not the code.
+Showed up in: [test_chaos.py](../tests/checkout/test_chaos.py), decision log D-029.
+
+## Proof-of-work prices identities; it doesn't prove humans
+
+Making every queue join solve a hash puzzle bound to the buyer's identity turns "how many
+identities can a bot register" into "how many CPU-seconds can it spend". Measured: 16 bits cost
+humans 21 ms and barely slowed a one-core bot (73.5% of the queue). 18 bits halved the bot's share
+(42.5%) for under 0.25 s. 20 bits got it to 17% but cost humans over a second at p95. The exchange
+rate is the same on both sides, so a bot with 100 cores, a GPU, or a long pre-queue window simply
+pays it. The puzzle is a price, not a proof. The real defence is making identities expensive
+upstream: the merchant's accounts.
+Showed up in: [m5 experiment](experiments/m5-abuse-controls.md), ADR-0017 amendment 1.
+
+## GCRA: rate limiting with one number
+
+GCRA stores a single timestamp per subject, the "theoretical arrival time" of the next request
+at the allowed rate. A request is allowed if it isn't earlier than that time minus the burst
+allowance; allowing it pushes the time forward by one interval. It behaves like a continuously
+refilling token bucket, but there's no refill to write, and it gives an exact retry-after for
+free. Its classic weakness (it needs one consistent clock) disappears if the check runs inside
+Redis using Redis's own `TIME`. 200 concurrent requests against a burst of 25 let exactly 25
+through.
+Showed up in: [ratelimit.py](../src/flashsale/edge/ratelimit.py), ADR-0016.
+
+## Rate-limit identities, not just IPs
+
+A strict per-IP limit punishes the wrong people. Mobile carriers put many real users behind one
+shared IP (Cloudflare: such IPs are rate-limited 3× more often), while scalpers rotate millions of
+residential proxy IPs. Our IP rule is a generous floor (it still cut a free bot from 22,043 to 995
+identities in M5). The real limits are keyed on the merchant-vouched buyer identity.
+Showed up in: ADR-0016, M5 S1.
+
+## Test the composition, not just the parts
+
+Every unit and integration test passed while the real `checkout-api` had no checkout routes at
+all. Two scripted edits had silently matched nothing, and the formatter then removed the
+"unused" imports, so lint stayed green too. The tests built facades directly, so none of them
+ever touched the composed app. The first M4 load test found it: 0 orders, a 404 on
+`POST /checkout`. The fix was cheap: one test asserting each app's published OpenAPI routes, and
+one end-to-end journey over HTTP through the real apps. A second lesson about tooling: a scripted
+find-and-replace that doesn't assert it matched is a silent no-op waiting to happen.
+Showed up in: [test_entrypoint_routes.py](../tests/test_entrypoint_routes.py), M4.
+
+## "Authorised" doesn't always mean "held"
+
+Card networks separate *authorise* (reserve the funds) from *capture* (move them). We designed
+around that, so that a buyer who lost their unit would never see a charge. Then the research
+showed that on Razorpay, which covers most Indian buyers, an "authorised" payment has **already
+left the buyer's account**. There is no void, only a fee-free auto-refund days later, and UPI
+has no general-purpose hold at all. The same API word means different money movements on
+different rails. The design survived, because the port's `void` means "make sure this never
+becomes a sale, as cheaply as possible", but its promise to buyers had to be made smaller.
+Verify the semantics of an external system before designing around its vocabulary.
+Showed up in: [ADR-0009](adr/0009-authorize-then-capture.md).
+
+## Decide, then act: obligations make crashes boring
+
+Checkout never calls Inventory or the gateway and *then* records what it did. It first records
+the decision as an **obligation** (release the hold, void the payment, revert the sale) in the
+same save as the state change, and then carries it out. If it dies in between, the obligation
+is still there, and the sweeper does it. Every obligation is idempotent, so doing it twice is
+harmless. That's why ten crash-injection points all recovered to the right state with no special
+recovery code: recovery is just "run the normal step again".
+Showed up in: [reservation.py](../src/flashsale/checkout/domain/reservation.py), ADR-0015.
+
+## Reconcile: check invariants instead of trusting the protocol
+
+ADR-0010 argued, on paper, that Checkout and Inventory can never disagree for long. A
+reconciliation job checks it in practice: every CONFIRMED reservation has a COMMITTED hold, every
+COMMITTED hold has a reservation, and so on. On its first run it found a real gap: a lost hold
+left its stock active until the next lease sweep. Protocols are arguments; reconciliation is
+evidence. Run it after every test, and periodically in production.
+Showed up in: `CheckoutFacade.reconcile`, decision log D-020.
+
+## Test the crash *after* the call, not just before it
+
+"The process died before calling Inventory" is easy: nothing happened, so retry. The hard case
+is "Inventory did the work and the process died before hearing about it": the world changed,
+but our records don't show it. Wrappers that crash *after* the real call (`crash_after`)
+reproduce that deterministically. It's only safe because every step is idempotent (commit
+twice returns SOLD twice, not an error), so the sweeper's retry converges.
+Showed up in: [test_crash_recovery.py](../tests/checkout/test_crash_recovery.py).
+
+## Released isn't claimed: count what you've promised, not just what's been taken
+
+Our waiting room admitted buyers only while `available − admitted > 0`. But advancing the queue
+*promises* a turn before the buyer claims it: they're polling, and arrive seconds later. Every
+pass in between saw the same room and promised it again, so a 100-unit drop "invited" all 2,000
+waiters. The fix is to treat promises as first-class: record each invitation with an expiry, and
+count open invitations as spoken for. Any system that hands out rights to a scarce resource has
+this shape (coupons, seat offers, rate-limit tokens): the window between "offered" and "taken" must
+be accounted for.
+Showed up in: [ADR-0014 amendment 1](adr/0014-admission-queue-tokens-and-poll-path.md), M3 E1.
+
+## Tests check the rules you wrote; experiments check the world you didn't imagine
+
+Admission's policy function had 12 passing unit tests and the store had 20 passing integration
+tests. Both were right about what they checked. Only 2,000 simulated buyers, each taking a few
+seconds to notice their turn, exposed that "outstanding" was defined wrongly. That's why every
+milestone here ends with an experiment, not just a green test run.
+Showed up in: M3.
+
+## The listen backlog
+
+When a server calls `listen()`, the operating system queues connections the application hasn't
+accepted yet. The queue's maximum is set by the OS (128 by default on macOS). A burst of new
+connections larger than that gets dropped *before the application sees it*: no log line, no error,
+just clients that time out. At a flash sale's opening second this is a real failure mode. Tune it
+on servers (Linux `net.core.somaxconn`), and make clients retry with jitter.
+Showed up in: M3 E1 (958 dropped connections at 2,000 simultaneous buyers).
+
+## Sharded counters
+
+One hot counter row can only be changed by one transaction at a time, and each change keeps the
+row locked until its commit is durable. So one row manages at most about 1 ÷ commit latency
+writes per second, however many servers you add. Splitting the counter into N rows ("shards")
+gives N independent locks.
+
+The price:
+- reading the total means summing N rows;
+- a request needing more than one shard holds can't be served by any single shard (**fragmentation**), so you need a fallback that takes from several shards, or you'll wrongly answer "sold out".
+
+We measured about N× scaling (8 shards ≈ 8×, 32 shards ≈ 28×) under a slow disk.
+Showed up in: [ADR-0012](adr/0012-inventory-store-sharded-postgres-counters.md).
+
+## `SKIP LOCKED`, and why it decays
+
+`SELECT … FOR UPDATE SKIP LOCKED` lets each worker grab rows nobody else has locked, so workers
+never wait for each other. It's the classic Postgres work-queue trick, and Shopify's inventory
+design. But every claimed row leaves a dead index entry behind (Postgres MVCC keeps old versions
+until vacuum). Later scans step over a growing graveyard, and throughput sank 33% within 60 s in
+our test. Queues built this way need aggressive vacuum, partitioning, or rows that are deleted
+rather than updated.
+Showed up in: [m2 experiment](experiments/m2-choose-inventory-store.md) §4.3.
+
+## Statistics are part of performance
+
+Postgres picks a query plan from table statistics. A table that just received 2M rows has none
+until `ANALYZE` runs, so the planner guessed badly and a fresh unit pool ran at 9.6 tx/s, against
+11,000+ once analysed. Anything that bulk-loads and is queried immediately should `ANALYZE` itself.
+Showed up in: M2, decision log D-012.
+
+## Emulations lie in specific ways; measure the emulation itself
+
+We emulated a 1 ms disk flush with `pg_sleep(0.001)` while holding the lock. Measuring the
+emulation showed it actually held locks for about 4.3 ms (sleep overshoot plus extra round trips).
+The conclusions still held, because the winner cleared the target under a *harsher* condition,
+but we only know that because we measured the emulation instead of trusting its parameter.
+Showed up in: M2 §4.2.
+
+## A connection pooler can *raise* hot-row throughput
+
+PgBouncer was expected to be neutral for a hot row. It was 6–20% faster at 32–128 clients,
+because its 40 real connections cap how many writers fight over the row's lock. Bounding
+concurrency at a contended resource beats letting everyone pile in; it's the same lesson as M1's
+"throughput falls past 8 writers".
+Showed up in: M2 §4.1.
+
 ## READ COMMITTED: each statement sees its own snapshot
 
 At Postgres's default isolation level, a *transaction* doesn't get one consistent view of the

@@ -7,9 +7,13 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from testcontainers.community.postgres import PostgresContainer
+from testcontainers.community.redis import RedisContainer
+
+from flashsale.admission.adapters.redis_client import make_redis
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -37,10 +41,47 @@ async def engine(pg_url: str) -> AsyncIterator[AsyncEngine]:
 
 async def truncate_inventory(engine: AsyncEngine) -> None:
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE inventory.holds, inventory.stock_pools"))
+        await conn.execute(
+            text(
+                "TRUNCATE inventory.hold_allocations, inventory.stock_units,"
+                " inventory.stock_shards, inventory.holds, inventory.stock_pools"
+            )
+        )
+
+
+async def truncate_all(engine: AsyncEngine) -> None:
+    async with engine.begin() as conn:
+        await conn.execute(
+            text(
+                "TRUNCATE platform.outbox, merchant.webhook_events, merchant.webhook_endpoints,"
+                " merchant.merchants, drop.drops, checkout.reservations,"
+                " inventory.hold_allocations, inventory.stock_units, inventory.stock_shards,"
+                " inventory.holds, inventory.stock_pools"
+            )
+        )
+
+
+@pytest.fixture
+async def clean_db(engine: AsyncEngine) -> AsyncEngine:
+    await truncate_all(engine)
+    return engine
 
 
 @pytest.fixture
 async def clean_engine(engine: AsyncEngine) -> AsyncEngine:
     await truncate_inventory(engine)
     return engine
+
+
+@pytest.fixture(scope="session")
+def redis_url() -> Iterator[str]:
+    with RedisContainer("redis:8") as r:
+        yield f"redis://{r.get_container_host_ip()}:{r.get_exposed_port(6379)}/0"
+
+
+@pytest.fixture
+async def redis(redis_url: str) -> AsyncIterator[Redis]:
+    client = make_redis(redis_url)
+    await client.flushdb()
+    yield client
+    await client.aclose()

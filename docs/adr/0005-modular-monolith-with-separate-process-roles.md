@@ -86,7 +86,7 @@ Each entrypoint wires only the contexts it needs.
    - Every state-changing call is idempotent.
    - Tests wire a **fault-injecting fake** of the facade that can time out, fail, or succeed after a delay. That exercises the three outcomes of a remote call (success, failure, unknown) without a network.
 3. **`admission-api` imports no other context.** It reads Inventory's remaining-plus-held snapshot from Redis. This is enforced by an import-linter contract (to be defined with ADR-0006), so the busiest process stays small and can't be dragged down by Checkout code.
-4. **Every row and key is scoped by tenant from day one.** Every Postgres row and Redis key carries `merchant_id` and `drop_id` in its key or index. Shopify-style pods aren't needed at Tier B, but this keeps splitting tenants later a matter of routing rather than migrating data.
+4. **Every row and key is scoped by tenant from day one.** *(Amended 2026-12-06, decision log D-014: hot Inventory and Admission data is scoped by `drop_id`, which maps to exactly one merchant; merchant-level tables carry `merchant_id`.)* Every Postgres row and Redis key carries `merchant_id` and `drop_id` in its key or index. Shopify-style pods aren't needed at Tier B, but this keeps splitting tenants later a matter of routing rather than migrating data.
 
 ## Why not the others
 

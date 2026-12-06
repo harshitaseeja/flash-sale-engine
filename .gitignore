@@ -10,3 +10,6 @@ htmlcov/
 
 # IDE
 .idea/
+
+# Evidence dumped by intermittent test failures
+.test-failures/

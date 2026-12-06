@@ -90,6 +90,9 @@ noisy neighbours) without much extra build.
 
 ## 6. Proposed build roadmap: break it first, then fix it
 
+> The detailed, current roadmap (status, steps, exit criteria, open decisions) lives in
+> [02-roadmap.md](02-roadmap.md). This table is the original sketch.
+
 | Milestone | What we build | What we learn |
 |---|---|---|
 | M0: Naive baseline | API plus Postgres, `SELECT stock` then `UPDATE` | Race conditions. A load test **proves the oversell** |

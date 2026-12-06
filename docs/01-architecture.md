@@ -125,3 +125,18 @@ Decided in [ADR-0005](adr/0005-modular-monolith-with-separate-process-roles.md):
 2. ~~A modular monolith first, or services?~~ **Decided:** a modular monolith with process roles, plus four rules that keep extraction cheap ([ADR-0005](adr/0005-modular-monolith-with-separate-process-roles.md))
 3. ~~How much DDD?~~ **Decided:** four depths chosen by how each context behaves; hot data is enforced atomically by the store and checked against a reference model ([ADR-0006](adr/0006-hexagonal-per-context-ddd-where-it-pays.md))
 4. ~~Stack choices?~~ **Decided**, after checking them against production systems: async Python 3.14, SQLAlchemy Core, PgBouncer, no task queue, k6 for load, laptop then cloud ([ADR-0007](adr/0007-tech-stack.md))
+
+
+## 8. As built (2026-12-06)
+
+The design above held. What changed while building is recorded in ADRs and the decision log. In
+short:
+- **Inventory** is sharded guarded counters in Postgres (ADR-0012), not Redis.
+- **Admission** counts invitations, not just admissions (ADR-0014 amendment 1), and randomises at join instead of shuffling at T0 (amendment 2).
+- **Checkout** runs the saga itself, finished by a sweeper (ADR-0015).
+- **Payments** is an ACL whose `void` means "never a sale, as cheaply as the gateway allows" (ADR-0009), and "not found" isn't "declined" (D-032).
+- **Abuse controls** are GCRA limits plus proof-of-work at the edge (ADR-0016, 0017).
+- **Observability:** metrics and logs (ADR-0018).
+- **The platform outbox** connects the contexts (D-015).
+
+The process roles are `checkout-api`, `admission-api`, `admission-ticker` (×2 for failover), `outbox-relay`, `sweeper` and `mock-gateway`, plus the admin CLI. Contexts: Inventory, Admission, Checkout, Drop, Merchant (with webhooks) and Payments, all kept apart by 10 import contracts.

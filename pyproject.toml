@@ -11,6 +11,9 @@ dependencies = [
     "asyncpg",
     "alembic",
     "pydantic-settings",
+    "redis>=8.2.0",
+    "prometheus-client>=0.26.0",
+    "structlog>=26.1.0",
 ]
 
 [dependency-groups]
@@ -61,6 +64,48 @@ root_package = "flashsale"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
+name = "admission-api imports only Admission and the shared kernel (ADR-0005 rule 3, ADR-0006 rule 4)"
+type = "forbidden"
+source_modules = ["flashsale.entrypoints.admission_api"]
+forbidden_modules = [
+    "flashsale.inventory", "flashsale.drop", "flashsale.merchant", "flashsale.platform",
+    "flashsale.entrypoints.wiring", "sqlalchemy", "asyncpg",
+]
+
+[[tool.importlinter.contracts]]
+name = "Contexts talk to each other only through facades (ADR-0006 rule 2)"
+type = "independence"
+modules = [
+    "flashsale.inventory", "flashsale.admission", "flashsale.drop", "flashsale.merchant",
+    "flashsale.checkout", "flashsale.payments",
+]
+# Checkout orchestrates the saga, so it may use other contexts' PUBLIC API, and nothing else.
+ignore_imports = [
+    "flashsale.checkout.application.facade -> flashsale.inventory.application.facade",
+    "flashsale.checkout.application.facade -> flashsale.admission.application.facade",
+    "flashsale.checkout.application.facade -> flashsale.drop.application.facade",
+    "flashsale.checkout.application.facade -> flashsale.payments.application.facade",
+]
+
+[[tool.importlinter.contracts]]
+name = "Checkout layers: adapters -> application -> domain"
+type = "layers"
+layers = [
+    "flashsale.checkout.adapters",
+    "flashsale.checkout.application",
+    "flashsale.checkout.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Admission layers: adapters -> application -> domain"
+type = "layers"
+layers = [
+    "flashsale.admission.adapters",
+    "flashsale.admission.application",
+    "flashsale.admission.domain",
+]
+
+[[tool.importlinter.contracts]]
 name = "Inventory layers: adapters -> application -> domain"
 type = "layers"
 layers = [
@@ -72,17 +117,44 @@ layers = [
 [[tool.importlinter.contracts]]
 name = "Domain code imports no framework or DB library (ADR-0006 rule 1)"
 type = "forbidden"
-source_modules = ["flashsale.inventory.domain", "flashsale.shared"]
+source_modules = [
+    "flashsale.inventory.domain", "flashsale.admission.domain", "flashsale.checkout.domain",
+    "flashsale.shared",
+]
 forbidden_modules = ["fastapi", "starlette", "pydantic", "sqlalchemy", "asyncpg", "alembic"]
 
 [[tool.importlinter.contracts]]
 name = "Only entrypoints wire things together; nothing imports them (ADR-0006 rule 3)"
 type = "forbidden"
-source_modules = ["flashsale.inventory", "flashsale.shared"]
+source_modules = [
+    "flashsale.inventory", "flashsale.admission", "flashsale.drop", "flashsale.merchant",
+    "flashsale.checkout", "flashsale.payments", "flashsale.shared", "flashsale.platform",
+]
 forbidden_modules = ["flashsale.entrypoints"]
+
+[[tool.importlinter.contracts]]
+name = "Platform plumbing (outbox) knows no bounded context"
+type = "forbidden"
+source_modules = ["flashsale.platform"]
+forbidden_modules = [
+    "flashsale.inventory", "flashsale.admission", "flashsale.drop", "flashsale.merchant",
+    "flashsale.entrypoints",
+]
+
+[[tool.importlinter.contracts]]
+name = "The HTTP edge (rate limits, proof-of-work plumbing) knows no bounded context"
+type = "forbidden"
+source_modules = ["flashsale.edge"]
+forbidden_modules = [
+    "flashsale.inventory", "flashsale.admission", "flashsale.drop", "flashsale.merchant",
+    "flashsale.checkout", "flashsale.payments", "flashsale.entrypoints", "flashsale.platform",
+]
 
 [[tool.importlinter.contracts]]
 name = "Shared kernel knows no bounded context"
 type = "forbidden"
 source_modules = ["flashsale.shared"]
-forbidden_modules = ["flashsale.inventory"]
+forbidden_modules = [
+    "flashsale.inventory", "flashsale.admission", "flashsale.drop", "flashsale.merchant",
+    "flashsale.platform",
+]

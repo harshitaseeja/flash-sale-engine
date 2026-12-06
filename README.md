@@ -7,7 +7,9 @@ database or overselling.
 
 ## Status
 
-**M1 done (2026-12-06):** three correct inventory adapters (guarded UPDATE, row locks, isolation
+**Local build complete (2026-12-06):** M0–M5, M6 (local half) and M7 (paper design) are done. Every NFR holds on this laptop except reserve p99 under a co-located polling storm, which is to be confirmed in the cloud with admission-api on separate machines. See the [roadmap](docs/02-roadmap.md), the [decision log](docs/decision-log.md), and the experiments M0–M6 in [docs/experiments/](docs/experiments/). Next: the cloud run.
+
+**History, M1 (2026-12-06):** three correct inventory adapters (guarded UPDATE, row locks, isolation
 + retry), all with 0 oversell, compared on throughput. The guarded single-statement UPDATE wins
 ([ADR-0011](docs/adr/0011-guarded-single-statement-updates-for-postgres-inventory.md), proposed).
 See [M0](docs/experiments/m0-naive-oversell.md) and
@@ -30,6 +32,7 @@ loadtest/m1_matrix.sh && loadtest/pgbench/run.sh   # the full M1 experiment
 ## Docs
 
 - [Problem framing and open decisions](docs/00-problem-framing.md)
+- [Roadmap to completion](docs/02-roadmap.md)
 - [Architecture decision records](docs/adr/)
 - [Case studies](docs/case-studies/)
 - [Experiments](docs/experiments/)
