@@ -1,0 +1,12 @@
+{
+  "endpoint": "join",
+  "rate": 1000,
+  "requests": 10001,
+  "achieved_rps": 1000,
+  "failed_rate": 0,
+  "dropped": 0,
+  "p50": 1.279625,
+  "p95": 4.474375,
+  "p99": 12.767167,
+  "max": 37.957417
+}

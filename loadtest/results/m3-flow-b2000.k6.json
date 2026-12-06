@@ -1,0 +1,15 @@
+{
+  "buyers": 2000,
+  "admitted": 83,
+  "held": 83,
+  "bought": 83,
+  "hold_sold_out": 0,
+  "sold_out_seen": 0,
+  "polls": 130317,
+  "turn_expired": 0,
+  "gave_up": 1773,
+  "retried": 2195,
+  "errors": 0,
+  "http_reqs": 146509,
+  "p99_ms": 136.842827
+}
