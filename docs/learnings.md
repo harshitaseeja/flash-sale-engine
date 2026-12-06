@@ -4,6 +4,30 @@ Concepts we picked up along the way, in our own words, newest first.
 
 <!-- Format: ## Concept — one-paragraph explanation, where it showed up, link to ADR/code -->
 
+## Where the aggregate pattern stops working
+
+A DDD aggregate is loaded, modified in memory, and saved, so its rules can be checked in plain
+code. That quietly assumes **low contention**. When thousands of requests per second hit the
+same aggregate (one drop's stock), load, modify, save becomes the lost update. The only fixes
+are a row lock (everyone waits in line) or optimistic versioning (most requests fail and retry),
+and both collapse under that load.
+
+For hot data, the invariant has to be enforced by the store in **one atomic step** (a guarded
+`UPDATE`, or a Lua script). The domain model doesn't disappear; it becomes the **specification**
+(a reference model) that the store code is tested against. The aggregate pattern stays the right
+tool where each instance is touched by one user at a time, like a buyer's `Reservation`.
+Showed up in: [ADR-0006](adr/0006-hexagonal-per-context-ddd-where-it-pays.md).
+
+## Model-based testing
+
+Write a simple, obviously correct in-memory version of a component (the **reference model**).
+Then let a property-testing library (Hypothesis) generate thousands of random operation sequences
+and run each one against both the model and the real implementation, asserting that they always
+agree and that the invariants hold after every step. It finds edge cases nobody thought to write
+a test for, and it lets you swap implementations (Postgres to Redis) with evidence that behaviour
+didn't change. Concurrency needs separate stress tests, since the model runs one step at a time.
+Showed up in: [ADR-0006](adr/0006-hexagonal-per-context-ddd-where-it-pays.md) (Inventory adapters).
+
 ## Modular monolith and process roles
 
 "Monolith vs microservices" hides two separate choices: **how the code is split** (modules or

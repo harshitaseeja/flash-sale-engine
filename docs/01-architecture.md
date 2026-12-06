@@ -1,7 +1,7 @@
 # 01 · Architecture (draft for discussion)
 
 > Status: **proposed**. Debate points are marked 🔶. The related ADRs are 0005 (deployment
-> shape, accepted), 0006 (code organisation) and 0007 (tech stack).
+> shape, accepted), 0006 (code organisation, accepted) and 0007 (tech stack).
 
 ## 1. Strategic design: which parts deserve the most care?
 
@@ -10,12 +10,12 @@ spend design effort. Everything else should be as boring as possible.
 
 | Subdomain | Type | Why | Design effort |
 |---|---|---|---|
-| **Admission** (waiting room) | **Core** | Stock-aware, fair admission is the gap no vendor fills (case-study synthesis §3) | Full DDD, heavily tested |
-| **Inventory** (stock, holds) | **Core** | Zero oversell at hot-row contention is the hardest correctness problem | Full DDD, heavily tested |
-| **Checkout** (reservation journey) | Supporting | The ADR-0002 state machine. Important, but standard | DDD for the Reservation aggregate |
-| **Drop** (merchant config) | Supporting | Mostly create/read/update/delete plus validation | Simple transaction scripts (plain procedural functions), no ceremony |
-| **Payments** | Generic | Bought, not built. We wrap a (mock) gateway | An anti-corruption layer only |
-| **Merchant Integration** | Supporting | Merchant onboarding, gateway connections (Stripe `acct_` ID, encrypted Razorpay OAuth tokens), and webhook endpoints with signed, retried delivery. See [ADR-0008](adr/0008-hosted-drop-engine-with-merchant-own-gateway.md) | Thin domain; the care goes into secret handling and webhook reliability |
+| **Admission** (waiting room) | **Core** | Stock-aware, fair admission is the gap no vendor fills (case-study synthesis §3) | Depth 2: pure rules plus an atomic port, heavily tested ([ADR-0006](adr/0006-hexagonal-per-context-ddd-where-it-pays.md)) |
+| **Inventory** (stock, holds) | **Core** | Zero oversell at hot-row contention is the hardest correctness problem | Depth 2: reference model in the domain layer, enforced atomically by the store adapter, model-based tests |
+| **Checkout** (reservation journey) | Supporting | The ADR-0002 state machine. Important, but standard | Depth 1: a rich `Reservation` aggregate with optimistic versioning |
+| **Drop** (merchant config) | Supporting | Mostly create/read/update/delete plus validation | Depth 3: transaction scripts (plain procedural functions), no ceremony |
+| **Payments** | Generic | Bought, not built. We wrap a (mock) gateway | Depth 4: an anti-corruption layer only |
+| **Merchant Integration** | Supporting | Merchant onboarding, gateway connections (Stripe `acct_` ID, encrypted Razorpay OAuth tokens), and webhook endpoints with signed, retried delivery. See [ADR-0008](adr/0008-hosted-drop-engine-with-merchant-own-gateway.md) | Depth 3; the care goes into secret handling and webhook reliability |
 | **Identity / Tenancy** | Generic | Stubbed: merchant API keys, buyer ID from a header. How buyers are identified is still open (ADR-0008) | Minimal |
 
 An **anti-corruption layer** (ACL) is a translation layer, so the outside system's model never
@@ -82,6 +82,10 @@ Postgres transaction (Claude's first proposal), which breaks as soon as Inventor
 An **aggregate** is a cluster of objects that is changed only through its root, in one
 transaction, so that its rules (**invariants**) always hold.
 
+Only `Reservation` (and `Drop`'s validation) is a load, modify, save aggregate. `StockPool`, `Hold`
+and `QueueEntry` are hot: their invariants are defined by an in-memory reference model in the domain
+layer and enforced atomically by the store adapter (ADR-0006, depth 2).
+
 | Aggregate | Context | Invariants it guarantees |
 |---|---|---|
 | `Drop` | Drop | Limits are within platform bounds. `max_units_per_buyer ≥ max_units_per_order`. Quantity is frozen once the drop is live |
@@ -119,5 +123,5 @@ Decided in [ADR-0005](adr/0005-modular-monolith-with-separate-process-roles.md):
 
 1. ~~Split `Hold` (Inventory) from `Reservation` (Checkout)?~~ **Decided:** yes, with leases and no shared transaction ([ADR-0010](adr/0010-inventory-owns-leased-hold-checkout-owns-reservation.md))
 2. ~~A modular monolith first, or services?~~ **Decided:** a modular monolith with process roles, plus four rules that keep extraction cheap ([ADR-0005](adr/0005-modular-monolith-with-separate-process-roles.md))
-3. How much DDD? Full tactical patterns everywhere, or only in core contexts? ([ADR-0006](adr/0006-hexagonal-per-context-ddd-where-it-pays.md))
+3. ~~How much DDD?~~ **Decided:** four depths chosen by how each context behaves; hot data is enforced atomically by the store and checked against a reference model ([ADR-0006](adr/0006-hexagonal-per-context-ddd-where-it-pays.md))
 4. Stack choices, especially ORM versus explicit SQL, and async versus sync. ([ADR-0007](adr/0007-tech-stack.md))
