@@ -4,6 +4,35 @@ Concepts we picked up along the way, in our own words, newest first.
 
 <!-- Format: ## Concept — one-paragraph explanation, where it showed up, link to ADR/code -->
 
+## READ COMMITTED: each statement sees its own snapshot
+
+At Postgres's default isolation level, a *transaction* doesn't get one consistent view of the
+data; each *statement* gets a fresh snapshot. Our guarded `commit` ran
+`UPDATE holds … WHERE state = 'active'`, matched nothing because the hold's INSERT hadn't
+committed yet, then ran `SELECT state` a moment later and saw `active`. Two statements in one
+transaction saw two different worlds. The code concluded "not moved, but active, so refused",
+and refused a perfectly valid hold.
+
+Every other test passed: the model test (one operation at a time), the end-state concurrency
+tests, and the CHECK constraints. Only the **linearizability check**, which asks whether every
+individual answer can be explained by some legal order, caught it. The fix: when the read-back
+says the guarded statement *should* have matched, run it again instead of answering from the
+read-back.
+Showed up in: [postgres_guarded.py](../src/flashsale/inventory/adapters/postgres_guarded.py), M1.
+
+## Pessimistic vs optimistic concurrency control
+
+- **Pessimistic** (`SELECT … FOR UPDATE`): assume conflict. Lock first, so others wait. You never
+  redo work, but the lock is held for as long as your transaction runs, including every network
+  round trip and every line of Python in between.
+- **Optimistic** (`REPEATABLE READ` / `SERIALIZABLE`): assume no conflict. Run freely, and the
+  database aborts you at write time if someone else changed what you read, so you retry. Cheap
+  when conflicts are rare; under a flash sale on one row, conflicts are *constant*. Most of the
+  work is thrown away, and retries add even more contention. In M1's in-process test, 300 buyers
+  produced 9–15 requests that gave up after 10 attempts.
+- **Neither**: make the check part of the write (`UPDATE … WHERE available >= n`). There is
+  nothing stale to protect, so no lock across round trips and no retries.
+
 ## Race bugs get worse exactly when you're busiest
 
 A race window is the time between "read" and "write". How many requests overlap inside it is

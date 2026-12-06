@@ -1,0 +1,21 @@
+{
+  "tag": "m1-x-serializable-r1000-1",
+  "adapter": "serializable",
+  "rate": 1000,
+  "duration": "5s",
+  "stock": 10000000,
+  "drop_id": "0712d2a8-7d9f-4c17-a6e8-e69693a9bc54",
+  "requests": 2911,
+  "achieved_rps": 96,
+  "dropped_iterations": 2088,
+  "holds_granted": 746,
+  "holds_sold_out": 0,
+  "holds_busy": 2143,
+  "holds_failed": 21,
+  "latency_ms": {
+    "p50": 2086.670585,
+    "p95": 3512.8146054999997,
+    "p99": 3977.3568846999992,
+    "max": 4563.526711
+  }
+}

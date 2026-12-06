@@ -1,0 +1,21 @@
+{
+  "tag": "m1-x-none-r3000-2",
+  "adapter": "none",
+  "rate": 3000,
+  "duration": "5s",
+  "stock": 10000000,
+  "drop_id": "3d4446c3-9245-41c5-b4a2-e8a95e6ebf70",
+  "requests": 5720,
+  "achieved_rps": 168,
+  "dropped_iterations": 9282,
+  "holds_granted": 5201,
+  "holds_sold_out": 0,
+  "holds_busy": 0,
+  "holds_failed": 518,
+  "latency_ms": {
+    "p50": 1736.6913135,
+    "p95": 4526.30125055,
+    "p99": 4602.63244823,
+    "max": 6554.399836
+  }
+}

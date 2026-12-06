@@ -1,0 +1,21 @@
+{
+  "tag": "m1-x-repeatable_read-r2000-1",
+  "adapter": "repeatable_read",
+  "rate": 2000,
+  "duration": "5s",
+  "stock": 10000000,
+  "drop_id": "aed8ef3d-e416-4f92-8b55-438619c4eaaa",
+  "requests": 3170,
+  "achieved_rps": 90,
+  "dropped_iterations": 6830,
+  "holds_granted": 762,
+  "holds_sold_out": 0,
+  "holds_busy": 2191,
+  "holds_failed": 216,
+  "latency_ms": {
+    "p50": 3597.0333355000002,
+    "p95": 6854.182205749999,
+    "p99": 7554.12963177,
+    "max": 8219.840338
+  }
+}

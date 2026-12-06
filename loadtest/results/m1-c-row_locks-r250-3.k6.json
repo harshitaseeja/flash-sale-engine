@@ -1,0 +1,21 @@
+{
+  "tag": "m1-c-row_locks-r250-3",
+  "adapter": "row_locks",
+  "rate": 250,
+  "duration": "5s",
+  "stock": 100,
+  "drop_id": "5a09c61d-e2ea-4c8c-8aa1-ea53ffb4aa2d",
+  "requests": 1251,
+  "achieved_rps": 250,
+  "dropped_iterations": 0,
+  "holds_granted": 100,
+  "holds_sold_out": 1150,
+  "holds_busy": 0,
+  "holds_failed": 0,
+  "latency_ms": {
+    "p50": 3.144,
+    "p95": 14.878103999999995,
+    "p99": 86.21143749999983,
+    "max": 218.02625
+  }
+}

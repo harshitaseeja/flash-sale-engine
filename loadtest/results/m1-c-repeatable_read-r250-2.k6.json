@@ -1,0 +1,21 @@
+{
+  "tag": "m1-c-repeatable_read-r250-2",
+  "adapter": "repeatable_read",
+  "rate": 250,
+  "duration": "5s",
+  "stock": 100,
+  "drop_id": "642a0ebe-4762-49d9-ba8c-8ed0c6c34108",
+  "requests": 1252,
+  "achieved_rps": 248,
+  "dropped_iterations": 0,
+  "holds_granted": 100,
+  "holds_sold_out": 1151,
+  "holds_busy": 0,
+  "holds_failed": 0,
+  "latency_ms": {
+    "p50": 3.3605834999999997,
+    "p95": 45.8306836,
+    "p99": 371.82742442,
+    "max": 594.792917
+  }
+}

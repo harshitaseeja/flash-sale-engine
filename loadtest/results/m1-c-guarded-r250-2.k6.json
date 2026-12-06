@@ -1,0 +1,21 @@
+{
+  "tag": "m1-c-guarded-r250-2",
+  "adapter": "guarded",
+  "rate": 250,
+  "duration": "5s",
+  "stock": 100,
+  "drop_id": "21b9832b-e368-4a3f-9de5-ad4332f462b4",
+  "requests": 1252,
+  "achieved_rps": 250,
+  "dropped_iterations": 0,
+  "holds_granted": 100,
+  "holds_sold_out": 1151,
+  "holds_busy": 0,
+  "holds_failed": 0,
+  "latency_ms": {
+    "p50": 2.7504165,
+    "p95": 7.121060899999998,
+    "p99": 14.658519329999997,
+    "max": 42.021917
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "tag": "m1-x-repeatable_read-r500-1",
+  "adapter": "repeatable_read",
+  "rate": 500,
+  "duration": "5s",
+  "stock": 10000000,
+  "drop_id": "658a3078-0ffc-4714-b6b8-76b5cc7779e0",
+  "requests": 2202,
+  "achieved_rps": 73,
+  "dropped_iterations": 299,
+  "holds_granted": 646,
+  "holds_sold_out": 0,
+  "holds_busy": 1526,
+  "holds_failed": 29,
+  "latency_ms": {
+    "p50": 744.9169380000001,
+    "p95": 1253.3357006999997,
+    "p99": 1530.211256,
+    "max": 2036.02646
+  }
+}

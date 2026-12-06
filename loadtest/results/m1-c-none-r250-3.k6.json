@@ -1,0 +1,21 @@
+{
+  "tag": "m1-c-none-r250-3",
+  "adapter": "none",
+  "rate": 250,
+  "duration": "5s",
+  "stock": 100,
+  "drop_id": "2817d4b1-f488-45d5-915c-7db3ad1fde46",
+  "requests": 1251,
+  "achieved_rps": 249,
+  "dropped_iterations": 0,
+  "holds_granted": 140,
+  "holds_sold_out": 1110,
+  "holds_busy": 0,
+  "holds_failed": 0,
+  "latency_ms": {
+    "p50": 3.337708,
+    "p95": 26.75841649999996,
+    "p99": 180.6294165,
+    "max": 209.784125
+  }
+}

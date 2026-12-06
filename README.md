@@ -7,9 +7,11 @@ database or overselling.
 
 ## Status
 
-**M0 done (2026-12-06):** a naive read-then-write inventory adapter, proven to oversell under load.
-See [docs/experiments/m0-naive-oversell.md](docs/experiments/m0-naive-oversell.md). Next: M1, making
-it correct inside Postgres and measuring the cost.
+**M1 done (2026-12-06):** three correct inventory adapters (guarded UPDATE, row locks, isolation
++ retry), all with 0 oversell, compared on throughput. The guarded single-statement UPDATE wins
+([ADR-0011](docs/adr/0011-guarded-single-statement-updates-for-postgres-inventory.md), proposed).
+See [M0](docs/experiments/m0-naive-oversell.md) and
+[M1](docs/experiments/m1-correct-in-postgres.md). Next: M2, choosing the inventory store.
 
 ## Run it
 
@@ -20,8 +22,9 @@ uv run ruff check . && uv run mypy && uv run lint-imports
 docker compose up -d                      # Postgres 18
 FLASHSALE_DATABASE_URL=postgresql+asyncpg://flashsale:flashsale@localhost:5432/flashsale \
   uv run alembic upgrade head
-uv run uvicorn flashsale.entrypoints.checkout_api:app --workers 4
-loadtest/run_m0.sh my-run 500 5s 100      # k6 in Docker: TAG RATE DURATION STOCK
+FLASHSALE_INVENTORY_ADAPTER=guarded uv run uvicorn flashsale.entrypoints.checkout_api:app --workers 4
+loadtest/run_holds.sh my-run 500 5s 100    # k6 in Docker: TAG RATE DURATION STOCK
+loadtest/m1_matrix.sh && loadtest/pgbench/run.sh   # the full M1 experiment
 ```
 
 ## Docs

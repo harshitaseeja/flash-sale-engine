@@ -1,0 +1,21 @@
+{
+  "tag": "m1-c-guarded-r2000-1",
+  "adapter": "guarded",
+  "rate": 2000,
+  "duration": "5s",
+  "stock": 100,
+  "drop_id": "b3a08bfe-7819-4e67-9fc7-56fa4eda04d8",
+  "requests": 9695,
+  "achieved_rps": 1926,
+  "dropped_iterations": 305,
+  "holds_granted": 100,
+  "holds_sold_out": 9594,
+  "holds_busy": 0,
+  "holds_failed": 0,
+  "latency_ms": {
+    "p50": 4.04225,
+    "p95": 82.83285829999994,
+    "p99": 231.43165752,
+    "max": 356.886542
+  }
+}

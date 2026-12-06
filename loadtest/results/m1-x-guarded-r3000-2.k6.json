@@ -1,0 +1,21 @@
+{
+  "tag": "m1-x-guarded-r3000-2",
+  "adapter": "guarded",
+  "rate": 3000,
+  "duration": "5s",
+  "stock": 10000000,
+  "drop_id": "4cc345b3-189c-47cc-9f0c-e9d4f8d98bf2",
+  "requests": 8467,
+  "achieved_rps": 248,
+  "dropped_iterations": 6536,
+  "holds_granted": 7939,
+  "holds_sold_out": 0,
+  "holds_busy": 0,
+  "holds_failed": 527,
+  "latency_ms": {
+    "p50": 832.040625,
+    "p95": 2841.8832348,
+    "p99": 2919.7038629999997,
+    "max": 4629.58696
+  }
+}

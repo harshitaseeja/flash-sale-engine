@@ -1,0 +1,21 @@
+{
+  "tag": "m1-x-row_locks-r3000-1",
+  "adapter": "row_locks",
+  "rate": 3000,
+  "duration": "5s",
+  "stock": 10000000,
+  "drop_id": "0833cbb5-ec82-4f39-92a1-346ac020a718",
+  "requests": 5822,
+  "achieved_rps": 172,
+  "dropped_iterations": 9180,
+  "holds_granted": 5189,
+  "holds_sold_out": 0,
+  "holds_busy": 0,
+  "holds_failed": 632,
+  "latency_ms": {
+    "p50": 1663.1871675,
+    "p95": 4674.2482936999995,
+    "p99": 4800.8106435,
+    "max": 7236.250503
+  }
+}

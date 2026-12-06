@@ -7,7 +7,7 @@
   1. `docker compose up -d`
   2. `FLASHSALE_DATABASE_URL=… uv run alembic upgrade head`
   3. `uv run uvicorn flashsale.entrypoints.checkout_api:app --workers 4`
-  4. `loadtest/run_m0.sh TAG RATE 5s 100`
+  4. `loadtest/run_holds.sh TAG RATE 5s 100`
 
 ## Prediction (written before the load test)
 

@@ -1,0 +1,21 @@
+{
+  "tag": "m1-c-serializable-r250-2",
+  "adapter": "serializable",
+  "rate": 250,
+  "duration": "5s",
+  "stock": 100,
+  "drop_id": "b21e0ee2-f7c7-4abd-87da-777994b4cb70",
+  "requests": 1252,
+  "achieved_rps": 220,
+  "dropped_iterations": 0,
+  "holds_granted": 100,
+  "holds_sold_out": 1151,
+  "holds_busy": 0,
+  "holds_failed": 0,
+  "latency_ms": {
+    "p50": 3.0292085,
+    "p95": 5.591352449999998,
+    "p99": 9.066676829999995,
+    "max": 105.554917
+  }
+}

@@ -1,0 +1,1 @@
+{"counters":{"total":100,"available":28,"held":72,"sold":0},"held_by_records":3769,"sold_by_records":0,"oversold_by":3669,"problems":["held counter 72 != active hold records 3769","oversold by 3669 units"]}

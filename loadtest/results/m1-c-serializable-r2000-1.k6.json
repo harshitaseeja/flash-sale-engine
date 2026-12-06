@@ -1,0 +1,21 @@
+{
+  "tag": "m1-c-serializable-r2000-1",
+  "adapter": "serializable",
+  "rate": 2000,
+  "duration": "5s",
+  "stock": 100,
+  "drop_id": "77a66345-d025-4e34-ab25-8517cb14b74b",
+  "requests": 7762,
+  "achieved_rps": 1536,
+  "dropped_iterations": 2256,
+  "holds_granted": 100,
+  "holds_sold_out": 7600,
+  "holds_busy": 61,
+  "holds_failed": 0,
+  "latency_ms": {
+    "p50": 10.314416999999999,
+    "p95": 1118.3879976499995,
+    "p99": 1716.0592386299995,
+    "max": 2008.840167
+  }
+}
