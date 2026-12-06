@@ -4,6 +4,31 @@ Concepts we picked up along the way, in our own words, newest first.
 
 <!-- Format: ## Concept — one-paragraph explanation, where it showed up, link to ADR/code -->
 
+## Open vs closed load models (coordinated omission)
+
+A **closed** load generator runs a fixed number of virtual users, and each waits for its reply
+before sending again. When the server slows down, the generator automatically sends *less*, so the
+slowest moments get the fewest samples and the reported p99 looks far better than what real users
+felt. Gil Tene named this **coordinated omission**. Real flash-sale traffic is **open**: buyers
+keep arriving (and refreshing harder) no matter how slow the server is. Use an arrival-rate
+generator (k6's arrival-rate executors, wrk2) that sends N requests a second regardless of
+response time, and record latency in HdrHistograms.
+
+Also: don't run the load generator on the same machine as the system under test. The two compete
+for CPU, and that can change which design looks faster, not just the absolute numbers.
+Showed up in: [ADR-0007](adr/0007-tech-stack.md) §11.
+
+## Linearizability
+
+A concurrent system is **linearizable** if every history of overlapping operations can be
+explained by *some* one-at-a-time order of those operations that respects real time: if A
+finished before B started, A comes first. Checking only end-state totals ("sold ≤ total")
+catches gross overselling but misses wrong individual answers, such as a hold reported as
+successful that never took stock. A linearizability checker takes the recorded history
+(who called what, when it started and finished, what it returned) and searches for a valid
+ordering against the reference model.
+Showed up in: [ADR-0007](adr/0007-tech-stack.md) §10, [ADR-0006](adr/0006-hexagonal-per-context-ddd-where-it-pays.md).
+
 ## Where the aggregate pattern stops working
 
 A DDD aggregate is loaded, modified in memory, and saved, so its rules can be checked in plain

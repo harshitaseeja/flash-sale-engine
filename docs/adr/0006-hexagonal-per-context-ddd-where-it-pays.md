@@ -75,8 +75,9 @@ real adapter, and asserts that:
 - the two agree on every result, and
 - `available + held + sold = total` with `available ≥ 0` after every step.
 
-Concurrency is covered separately by parallel stress tests against each adapter. This is how M2
-can swap the store and show that nothing changed.
+Concurrency is covered by parallel stress tests against each adapter, whose recorded histories are
+checked for **linearizability** against the same reference model, not just end-state invariants
+(ADR-0007 §10). This is how M2 can swap the store and show that nothing changed.
 
 ### An accepted exception to CLAUDE.md
 

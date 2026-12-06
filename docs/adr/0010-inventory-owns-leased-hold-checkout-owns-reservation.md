@@ -66,7 +66,7 @@ Claude's first proposal.
 - **Every operation is idempotent by `hold_id`.** Calling it twice returns the same result and changes stock once.
 - **Hold states:** `ACTIVE → RELEASED | EXPIRED | COMMITTED`, and `COMMITTED → REVERTED`.
 - **The lease.** `lease_until = t0 + X + Y + grace`. Checkout computes it, because X and Y are its concepts, and Inventory just stores a timestamp. The lease is only computable this way because deadlines are never extended (ADR-0002 rule 2). `grace` covers the "ask the gateway before releasing" step from ADR-0002 rule 4. A starting value of 2 minutes gets tuned under fault injection.
-- **Inventory's clock is the authority.** `commit` compares against its own clock rather than trusting a caller's. It also checks the time itself instead of waiting for the sweeper to mark the hold `EXPIRED`, so a hold the sweeper hasn't reached yet still can't be committed.
+- **Inventory's clock is the authority.** `commit` compares against its own clock rather than trusting a caller's. It also checks the time itself instead of waiting for the sweeper to mark the hold `EXPIRED`, so a hold the sweeper hasn't reached yet still can't be committed. In practice: `clock_timestamp()` (never `now()`) in Postgres, and `redis.call('TIME')` inside the Lua script in Redis (ADR-0007 §8).
 - **Inventory's own sweeper** moves expired leases back to available. This is the backstop that makes every Checkout crash safe.
 
 ### 2. Checkout owns the `Reservation` state machine

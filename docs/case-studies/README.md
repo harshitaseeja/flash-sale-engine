@@ -8,6 +8,7 @@
 | [hot-inventory-techniques.md](hot-inventory-techniques.md) | Guarded UPDATE, FOR UPDATE, SKIP LOCKED, Redis Lua, sharded counters, outbox |
 | [merchant-integration-models.md](merchant-integration-models.md) | Shopify drop apps, Queue-it and CrowdHandler connectors, Tito, Ticket Tailor, Eventbrite, Razorpay Magic Checkout, Stripe Checkout |
 | [merchant-gateway-credentials.md](merchant-gateway-credentials.md) | Stripe Connect, Razorpay partner OAuth, restricted keys, credential storage, PCI DSS scope |
+| [reports/Stack decisions vs production systems.md](<reports/Stack decisions vs production systems.md>) | ADR-0007 stack decisions checked against production systems: a verdict and amendment for each (2026-12-06). Raw notes are in `research_notes/` |
 
 **Verification of the merchant notes (2026-11-29).** The following were re-checked against their
 primary pages and confirmed:

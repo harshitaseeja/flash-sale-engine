@@ -1,7 +1,7 @@
-# 01 · Architecture (draft for discussion)
+# 01 · Architecture
 
-> Status: **proposed**. Debate points are marked 🔶. The related ADRs are 0005 (deployment
-> shape, accepted), 0006 (code organisation, accepted) and 0007 (tech stack).
+> Status: **accepted** (2026-12-06). All four debate points are decided. The related ADRs are 0005 (deployment
+> shape, accepted), 0006 (code organisation, accepted) and 0007 (tech stack, accepted).
 
 ## 1. Strategic design: which parts deserve the most care?
 
@@ -119,9 +119,9 @@ Decided in [ADR-0005](adr/0005-modular-monolith-with-separate-process-roles.md):
 | `outbox-relay` | Event volume | Introduced when the first cross-store event appears |
 | `mock-gateway` | — | A fake payment provider with configurable latency and failure rate |
 
-## 7. Open debate points 🔶
+## 7. Debate points (all decided)
 
 1. ~~Split `Hold` (Inventory) from `Reservation` (Checkout)?~~ **Decided:** yes, with leases and no shared transaction ([ADR-0010](adr/0010-inventory-owns-leased-hold-checkout-owns-reservation.md))
 2. ~~A modular monolith first, or services?~~ **Decided:** a modular monolith with process roles, plus four rules that keep extraction cheap ([ADR-0005](adr/0005-modular-monolith-with-separate-process-roles.md))
 3. ~~How much DDD?~~ **Decided:** four depths chosen by how each context behaves; hot data is enforced atomically by the store and checked against a reference model ([ADR-0006](adr/0006-hexagonal-per-context-ddd-where-it-pays.md))
-4. Stack choices, especially ORM versus explicit SQL, and async versus sync. ([ADR-0007](adr/0007-tech-stack.md))
+4. ~~Stack choices?~~ **Decided**, after checking them against production systems: async Python 3.14, SQLAlchemy Core, PgBouncer, no task queue, k6 for load, laptop then cloud ([ADR-0007](adr/0007-tech-stack.md))
