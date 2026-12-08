@@ -23,7 +23,7 @@ order of magnitude.
 | Part | Measured capacity | At 10× | Breaks? |
 |---|---|---|---|
 | **Poll path (`/serving`)** | about 2,500–4,000 req/s per worker; p99 ≤ 25 ms | 500k req/s means about 150 workers *without* a CDN | ✅ only if a CDN is in front (ADR-0014 §6). With a 1 s cache, origin load is about (edge caches × 1/s): hundreds of req/s |
-| **Join** | about 16–19k joins/s into **one** Redis (single-threaded), per drop slot | 50k/s bursts for one big drop | ❌ **one drop's pre-queue lives in one Redis slot**, so one core |
+| **Join** | about 34–38k joins/s into **one** Redis core with the production script (M8 Q4; M3's 16–19k was measured through the API) | 50k/s bursts for one big drop | ❌ **one drop's pre-queue lives in one Redis slot**, so one core. TC-2 with k = 4 |
 | **T0** | fixed: closing 500k takes 0.25 ms (ADR-0014 amendment 2) | 5M: still O(1) | ✅ |
 | **Reserve (`POST /checkout`)** | about 75–100 per worker (about 7 DB transactions per request) | 10–20k/s means 100–250 workers | ⚠️ it scales, but expensively; per-request work is the lever |
 | **Inventory, one drop** | 6–14k holds/s with sharding (pgbench, laptop disk) | 10–20k/s; on a cloud disk perhaps a quarter of the laptop figure | ⚠️ shard count rises to about 100+, and **total commits on one Postgres primary** become the limit (every reserve is about 7 transactions, plus Checkout's own) |
@@ -99,6 +99,9 @@ order of magnitude.
 - **Identity and abuse controls** (ADR-0013, 0016, 0017) move outward to the edge (TC-3) but keep their meaning.
 
 ## 5. What we would measure first in the cloud (in this order)
+
+> **2026-12-06:** there will be no paid cloud run (decision log D-038). These questions are now answered
+> at zero spend by [04-validation-plan.md](04-validation-plan.md), mostly as curves on the laptop.
 
 1. Commit latency and a single primary's commit budget, which set TC-5's urgency and the shard count.
 2. Reserve p99 with `admission-api` on separate machines (M6's open NFR).

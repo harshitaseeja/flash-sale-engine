@@ -1,6 +1,7 @@
 """Shared fixtures. Integration tests run against a real Postgres 18 in a throwaway container,
 because concurrency bugs don't show up against mocks or SQLite (ADR-0007 §10)."""
 
+import os
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
@@ -20,6 +21,14 @@ ROOT = Path(__file__).resolve().parent.parent
 
 @pytest.fixture(scope="session")
 def pg_url() -> Iterator[str]:
+    # M8 soak: run against an existing database (e.g. the primary with an emulated-latency
+    # synchronous standby) instead of a fresh container. Migrated to head first.
+    if existing := os.environ.get("FLASHSALE_TEST_PG_URL"):
+        cfg = Config(str(ROOT / "alembic.ini"))
+        cfg.set_main_option("sqlalchemy.url", existing)
+        command.upgrade(cfg, "head")
+        yield existing
+        return
     container = PostgresContainer(
         "postgres:18", username="test", password="test", dbname="test"
     ).with_command("postgres -c max_connections=200")

@@ -1,2 +1,6 @@
 dependency unavailable: InterfaceError('(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) connection is closed')
 dependency unavailable: InterfaceError('(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) connection is closed')
+dependency unavailable: InterfaceError('(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) connection is closed')
+dependency unavailable: InterfaceError('(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) connection is closed')
+dependency unavailable: InterfaceError('(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) connection is closed')
+dependency unavailable: InterfaceError('(sqlalchemy.dialects.postgresql.asyncpg.InterfaceError) connection is closed')

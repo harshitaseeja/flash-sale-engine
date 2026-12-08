@@ -41,3 +41,11 @@
 {"event": "outbox-relay pass failed", "exc_info": ["<class 'ConnectionError'>", "ConnectionError('unexpected connection_lost() call')", "<traceback object at 0x10c0fd8c0>"], "level": "error", "timestamp": "2026-12-06T10:23:25.399209Z"}
 {"event": "outbox-relay pass failed", "exc_info": ["<class 'ConnectionError'>", "ConnectionError('unexpected connection_lost() call')", "<traceback object at 0x10bd9ca40>"], "level": "error", "timestamp": "2026-12-06T10:23:25.605084Z"}
 {"event": "outbox-relay stopped", "level": "info", "timestamp": "2026-12-06T10:27:54.090289Z"}
+{"event": "outbox-relay started (every 0.20s)", "level": "info", "timestamp": "2026-12-08T04:12:57.034464Z"}
+{"event": "outbox-relay started (every 0.20s)", "level": "info", "timestamp": "2026-12-08T04:13:54.088517Z"}
+{"event": "outbox-relay pass failed", "exc_info": ["<class 'sqlalchemy.exc.OperationalError'>", "OperationalError('(sqlalchemy.dialects.postgresql.asyncpg.OperationalError) the database system is shutting down')", "<traceback object at 0x109c59e80>"], "level": "error", "timestamp": "2026-12-08T04:14:12.576767Z"}
+{"event": "outbox-relay pass failed", "exc_info": ["<class 'ConnectionError'>", "ConnectionError('unexpected connection_lost() call')", "<traceback object at 0x109c581c0>"], "level": "error", "timestamp": "2026-12-08T04:14:12.781142Z"}
+{"event": "outbox-relay pass failed", "exc_info": ["<class 'ConnectionError'>", "ConnectionError('unexpected connection_lost() call')", "<traceback object at 0x1098e20c0>"], "level": "error", "timestamp": "2026-12-08T04:14:13.040521Z"}
+{"event": "outbox-relay pass failed", "exc_info": ["<class 'OSError'>", "OSError(\"Multiple exceptions: [Errno 61] Connect call failed ('::1', 5432, 0, 0), [Errno 61] Connect call failed ('127.0.0.1', 5432)\")", "<traceback object at 0x1098e32c0>"], "level": "error", "timestamp": "2026-12-08T04:14:13.243214Z"}
+{"event": "outbox-relay pass failed", "exc_info": ["<class 'ConnectionError'>", "ConnectionError('unexpected connection_lost() call')", "<traceback object at 0x109916a80>"], "level": "error", "timestamp": "2026-12-08T04:14:13.446225Z"}
+{"event": "outbox-relay stopped", "level": "info", "timestamp": "2026-12-08T04:17:00.100303Z"}

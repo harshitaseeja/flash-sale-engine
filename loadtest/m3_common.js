@@ -19,7 +19,7 @@ export function buyerToken(merchantId, secretHex, buyerRef) {
 export const JSON_HEADERS = { headers: { 'Content-Type': 'application/json' } };
 
 // Each simulated buyer is its own client, as production sees them behind a CDN: a stable
-// per-VU address in X-Forwarded-For, which the API trusts only when configured (ADR-0016 s5).
+// per-VU address in X-Forwarded-For, which the API reads only when told k6 is a trusted hop (FLASHSALE_TRUSTED_PROXY_HOPS=1, D-039).
 export function clientIp(vu) { return `100.64.${Math.floor(vu / 250) % 256}.${vu % 250 + 1}`; }
 export function headersFor(vu, extra) {
   return { headers: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': clientIp(vu) }, extra || {}) };

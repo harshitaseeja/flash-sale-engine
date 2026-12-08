@@ -40,7 +40,7 @@ def token(merchant: str, ref: str) -> str:
 
 @pytest.fixture
 async def api(redis_url: str, redis: Redis) -> AsyncIterator[httpx.AsyncClient]:
-    settings = Settings(redis_url=redis_url, trust_forwarded_for=True)
+    settings = Settings(redis_url=redis_url, trusted_proxy_hops=1)
     app = admission_api.create_app(settings, clock=FakeClock(datetime.now(UTC)))
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://a") as c:
         yield c
@@ -81,12 +81,13 @@ async def test_per_buyer_limit_answers_429_with_retry_after(api: Any, redis: Red
 async def test_ip_floor_applies_across_identities(api: Any, redis: Redis) -> None:
     m, d = await open_drop(redis, bits=0)
     burst = DEFAULT_RULES["join_ip"].burst
+    ip = f"203.0.{uuid4().int % 250}.{uuid4().int % 250 + 1}"  # fresh: Redis outlives test runs
     codes = [
         (
             await api.post(
                 f"/a/drops/{d}/join",
                 json={"buyer_token": token(m, f"b{i}")},
-                headers={"X-Forwarded-For": "203.0.113.9"},
+                headers={"X-Forwarded-For": ip},
             )
         ).status_code
         for i in range(burst + 5)
@@ -118,3 +119,28 @@ async def test_dependency_outage_is_503_not_500() -> None:
         r = await c.get(f"/a/drops/{uuid4()}/serving")
     assert r.status_code == 503
     assert r.json() == {"error": "temporarily_unavailable"} and r.headers["Retry-After"] == "2"
+
+
+def _request(xff: str | None, peer: str = "10.9.9.9") -> Any:
+    from starlette.requests import Request
+
+    headers = [(b"x-forwarded-for", xff.encode())] if xff is not None else []
+    return Request({"type": "http", "headers": headers, "client": (peer, 1234)})
+
+
+@pytest.mark.parametrize(
+    ("hops", "xff", "expected"),
+    [
+        (0, "6.6.6.6", "10.9.9.9"),  # no proxy trusted: the header is ignored entirely
+        (1, "6.6.6.6, 1.2.3.4", "1.2.3.4"),  # one proxy appended the real client after the forgery
+        (2, "6.6.6.6, 1.2.3.4, 52.0.0.1", "1.2.3.4"),  # CDN appended client, LB appended CDN
+        (2, "1.2.3.4", "1.2.3.4"),  # skipped a proxy: furthest address seen
+        (1, None, "10.9.9.9"),  # no header at all: the socket peer
+    ],
+)
+def test_client_ip_counts_trusted_hops_from_the_right(
+    hops: int, xff: str | None, expected: str
+) -> None:
+    """D-039: the left-most X-Forwarded-For entry is whatever the client sent; it must never win
+    once a proxy has appended the real address after it."""
+    assert Guard(limiter=None, trusted_proxy_hops=hops).client_ip(_request(xff)) == expected

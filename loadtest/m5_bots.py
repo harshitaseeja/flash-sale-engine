@@ -33,7 +33,7 @@ async def scenario(name: str, bits: int, limits: bool) -> dict[str, object]:
     starts = int((datetime.now(UTC) + timedelta(hours=1)).timestamp() * 1000)
     await store.open_drop(DropSettings(drop, merchant, starts, 100, 1, 50, False, bits))
     app = admission_api.create_app(
-        Settings(redis_url=REDIS, trust_forwarded_for=True, rate_limits_enabled=limits)
+        Settings(redis_url=REDIS, trusted_proxy_hops=1, rate_limits_enabled=limits)
     )
     exp = int(time.time()) + 600  # buyer tokens may live at most 15 min (ADR-0013)
 

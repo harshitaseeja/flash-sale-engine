@@ -112,3 +112,33 @@ async def test_multi_unit_holds_and_releases_race_without_errors(
         audit = await ledger.audit(drop_id)
         assert audit is not None
         assert audit.problems == []
+
+
+async def test_slow_hold_survives_being_the_deadlock_victim(clean_engine: AsyncEngine) -> None:
+    """M8 Q7 found this in the soak (the likely cause of M2's unexplained failure): the slow path
+    locks every shard in order, but a multi-shard release/commit/revert or lease expiry locks
+    them in any order. Postgres breaks the cycle by aborting one side. The slow hold must retry
+    when it is that side, as transitions already do, instead of escaping as an error.
+
+    Forced deterministically: another transaction holds the LAST shard; the slow hold takes the
+    rest in order and waits for it; then the other asks for the FIRST shard. The slow hold
+    started waiting first, so its deadlock check fires first and it is the victim."""
+    from sqlalchemy import text
+
+    from flashsale.inventory.adapters.postgres_sharded import ShardedPostgresLedger
+
+    ledger = ShardedPostgresLedger(clean_engine, shards=4)
+    drop_id = uuid4()
+    await ledger.create_pool(drop_id, 8)  # 4 shards x 2: a hold of 3 needs the slow path
+    lock = text("SELECT 1 FROM inventory.stock_shards WHERE drop_id = :d AND shard = :s FOR UPDATE")
+    lease_until = datetime.now(UTC) + timedelta(minutes=10)
+    async with clean_engine.connect() as other:
+        await other.begin()
+        await other.execute(lock, {"d": drop_id, "s": 3})
+        slow = asyncio.create_task(ledger.hold(drop_id, uuid4(), 3, lease_until))
+        await asyncio.sleep(0.3)  # the slow hold now owns shards 0-2 and waits for shard 3
+        await other.execute(lock, {"d": drop_id, "s": 0})  # the cycle: other waits for shard 0
+        await other.commit()  # the slow hold was aborted (victim) and must have retried
+    assert isinstance(await slow, Held)
+    snapshot = await ledger.snapshot(drop_id)
+    assert snapshot is not None and (snapshot.available, snapshot.held) == (5, 3)

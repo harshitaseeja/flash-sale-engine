@@ -1,0 +1,10 @@
+10:11 batch=1 mode=fast rounds=500 1 passed, 6 deselected in 12.93s
+10:11 batch=1 mode=slow rounds=500 1 passed, 6 deselected in 27.67s
+10:12 batch=2 mode=fast rounds=500 1 passed, 6 deselected in 15.11s
+10:12 batch=2 mode=slow rounds=500 1 passed, 6 deselected in 28.04s
+10:12 batch=3 mode=fast rounds=500 1 failed, 6 deselected in 4.78s
+10:13 batch=3 mode=slow rounds=500 1 passed, 6 deselected in 24.87s
+10:13 batch=4 mode=fast rounds=500 1 passed, 6 deselected in 13.69s
+10:14 batch=4 mode=slow rounds=500 1 passed, 6 deselected in 31.69s
+10:14 batch=5 mode=fast rounds=500 1 passed, 6 deselected in 13.95s
+10:15 batch=5 mode=slow rounds=500 1 passed, 6 deselected in 25.32s

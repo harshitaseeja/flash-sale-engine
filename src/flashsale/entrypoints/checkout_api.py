@@ -92,7 +92,7 @@ def create_app(
     app = FastAPI(title="flashsale checkout-api", lifespan=lifespan)
     guard = Guard(
         RateLimiter(redis),
-        trust_forwarded_for=settings.trust_forwarded_for,
+        trusted_proxy_hops=settings.trusted_proxy_hops,
         enabled=settings.rate_limits_enabled,
     )
     edge.install(

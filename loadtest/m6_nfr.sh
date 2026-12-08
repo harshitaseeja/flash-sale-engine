@@ -7,7 +7,7 @@ R=loadtest/results; PY=.venv/bin/python; UV=.venv/bin/uvicorn
 docker compose up -d --wait >/dev/null 2>&1
 FLASHSALE_DATABASE_URL=postgresql+asyncpg://flashsale:flashsale@localhost:5432/flashsale \
   uv run alembic upgrade head >/dev/null 2>&1
-export FLASHSALE_INVENTORY_SHARDS=16 FLASHSALE_TRUST_FORWARDED_FOR=true
+export FLASHSALE_INVENTORY_SHARDS=16 FLASHSALE_TRUSTED_PROXY_HOPS=1
 export FLASHSALE_MOCK_LATENCY_MS=100 FLASHSALE_MOCK_JITTER_MS=100
 MP=/tmp/claude-504/prom; pids=()
 start() { local name=$1; shift; "$@" >"$R/m6-nfr-$name.log" 2>&1 & pids+=($!); }

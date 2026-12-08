@@ -177,3 +177,15 @@ poll to get per-user control. If we adopt it, these rules come with it:
   - Profiling shows Python itself, not I/O, is the bottleneck on a hot endpoint, and a Go prototype of that endpoint is far cheaper per req/s. Then we rewrite or move that **one endpoint**, as Dropbox and Reddit did. This is the "hard blocker" CLAUDE.md refers to, and it needs evidence.
   - The CDC trigger in §7 fires.
   - Statement-cache errors appear behind PgBouncer. Switch to the fallback and record it.
+
+## Amendment 1 (2026-12-06): no paid cloud runs
+
+§11's "M6 cloud runs" are **replaced** by zero-spend local validation (decision log D-038), because
+this is a learning project and no money is spent. Instead of one full-size point measured on
+rented machines, each mechanism is reproduced on the laptop and measured as a curve over the
+variable that matters. That means emulated commit latency (D-040), CPU-isolated roles (D-041), a
+local caching proxy for the CDN, and per-core Redis. The real environment's value is then read
+off each curve. Full Tier B volume, ALB warm-up, real CDN POPs and RDS failover DNS become
+**stated accepted gaps**. Plan: [04-validation-plan.md](../04-validation-plan.md). §11's other
+rules (open load model, fixed arrival rates, generator CPU under 80%, repeated runs, at least
+two rounds of break, fix, re-run) still apply.

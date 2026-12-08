@@ -1,0 +1,42 @@
+{
+ "GET /drops/{drop_id}/stock": {
+  "count": 2,
+  "p50_le_ms": 25.0,
+  "p99_le_ms": 25.0
+ },
+ "GET unmatched": {
+  "count": 1,
+  "p50_le_ms": 1.0,
+  "p99_le_ms": 1.0
+ },
+ "POST /checkout": {
+  "count": 120,
+  "p50_le_ms": 25.0,
+  "p99_le_ms": 500.0
+ },
+ "POST /merchant/drops": {
+  "count": 1,
+  "p50_le_ms": 25.0,
+  "p99_le_ms": 25.0
+ },
+ "POST /merchant/drops/{drop_id}/schedule": {
+  "count": 1,
+  "p50_le_ms": 25.0,
+  "p99_le_ms": 25.0
+ },
+ "POST /merchants": {
+  "count": 1,
+  "p50_le_ms": 50.0,
+  "p99_le_ms": 50.0
+ },
+ "POST /reservations/{reservation_id}/pay": {
+  "count": 106,
+  "p50_le_ms": 500.0,
+  "p99_le_ms": 1000.0
+ },
+ "PUT /reservations/{reservation_id}/details": {
+  "count": 103,
+  "p50_le_ms": 10.0,
+  "p99_le_ms": 200.0
+ }
+}

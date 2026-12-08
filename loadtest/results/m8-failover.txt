@@ -1,0 +1,222 @@
+== +30s: kill -9 the primary, promote the standby, move 'db'
+t
+failover took 2 s (kill → promoted → name moved)
+{"buyers":2000,"confirmed":100,"failed_capture":5,"abandoned":7,"declined_then_retried":2,"sold_out_seen":1888,"checkout_sold_out":0,"turn_expired":0,"gave_up":0,"retried":2407,"errors":0,"http_reqs":124082,"p99_ms":99.69342222999997}
+Traceback (most recent call last):
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/connectors/asyncio.py", line 394, in create
+    connection = await connection_awaitable
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/asyncpg/connection.py", line 2498, in connect
+    return await connect_utils._connect(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<22 lines>...
+    )
+    ^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/asyncpg/connect_utils.py", line 1278, in _connect
+    conn = await _connect_addr(
+           ^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/asyncpg/connect_utils.py", line 1092, in _connect_addr
+    return await __connect_addr(params, True, *args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/asyncpg/connect_utils.py", line 1173, in __connect_addr
+    await connected
+asyncpg.exceptions.InvalidAuthorizationSpecificationError: role "flashsale" does not exist
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/engine/base.py", line 154, in __init__
+    self._dbapi_connection = engine.raw_connection()
+                             ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/engine/base.py", line 3303, in raw_connection
+    return self.pool.connect()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/base.py", line 460, in connect
+    return _ConnectionFairy._checkout(self)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/base.py", line 1355, in _checkout
+    fairy = _ConnectionRecord.checkout(pool)
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/base.py", line 728, in checkout
+    rec = pool._do_get()
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/impl.py", line 176, in _do_get
+    with util.safe_reraise():
+         ~~~~~~~~~~~~~~~~~^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/util/langhelpers.py", line 166, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/impl.py", line 174, in _do_get
+    return self._create_connection()
+           ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/base.py", line 401, in _create_connection
+    return _ConnectionRecord(self)
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/base.py", line 690, in __init__
+    self.__connect()
+    ~~~~~~~~~~~~~~^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/base.py", line 947, in __connect
+    with util.safe_reraise():
+         ~~~~~~~~~~~~~~~~~^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/util/langhelpers.py", line 166, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/base.py", line 943, in __connect
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+                                         ~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/engine/create.py", line 645, in connect
+    return dialect.connect(*cargs_tup, **cparams)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/engine/default.py", line 869, in connect
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 982, in connect
+    return await_(
+        AsyncAdapt_asyncpg_connection.create(
+    ...<4 lines>...
+        )
+    )
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/util/concurrency.py", line 171, in await_
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/util/concurrency.py", line 209, in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/connectors/asyncio.py", line 396, in create
+    cls._handle_exception_no_connection(dbapi, error)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 855, in _handle_exception_no_connection
+    raise translated_error from error
+sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.OperationalError: role "flashsale" does not exist
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/loadtest/m4_check.py", line 57, in <module>
+    asyncio.run(main(UUID(sys.argv[1])))
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/harshitaseeja/Library/Application Support/uv/python/cpython-3.14.10-macos-aarch64-none/lib/python3.14/asyncio/runners.py", line 205, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "/Users/harshitaseeja/Library/Application Support/uv/python/cpython-3.14.10-macos-aarch64-none/lib/python3.14/asyncio/runners.py", line 128, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/Users/harshitaseeja/Library/Application Support/uv/python/cpython-3.14.10-macos-aarch64-none/lib/python3.14/asyncio/base_events.py", line 720, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/loadtest/m4_check.py", line 25, in main
+    audit = await checkout.inventory.audit(drop_id)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/src/flashsale/inventory/application/facade.py", line 56, in audit
+    if (audit := await self.ledger.audit(drop_id)) is None:
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/src/flashsale/inventory/adapters/postgres_sharded.py", line 211, in audit
+    base = await super().audit(drop_id)  # hold records by state
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/src/flashsale/inventory/adapters/postgres_common.py", line 81, in audit
+    async with self._engine.connect() as conn:
+               ~~~~~~~~~~~~~~~~~~~~^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/ext/asyncio/base.py", line 152, in __aenter__
+    return await self.start(is_ctxmanager=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/ext/asyncio/engine.py", line 285, in start
+    await greenlet_spawn(self.sync_engine.connect)
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/util/concurrency.py", line 214, in greenlet_spawn
+    result = context.throw(*sys.exc_info())
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/engine/base.py", line 3279, in connect
+    return self._connection_cls(self)
+           ~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/engine/base.py", line 156, in __init__
+    Connection._handle_dbapi_exception_noconnection(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        err, dialect, engine
+        ^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/engine/base.py", line 2436, in _handle_dbapi_exception_noconnection
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/engine/base.py", line 154, in __init__
+    self._dbapi_connection = engine.raw_connection()
+                             ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/engine/base.py", line 3303, in raw_connection
+    return self.pool.connect()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/base.py", line 460, in connect
+    return _ConnectionFairy._checkout(self)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/base.py", line 1355, in _checkout
+    fairy = _ConnectionRecord.checkout(pool)
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/base.py", line 728, in checkout
+    rec = pool._do_get()
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/impl.py", line 176, in _do_get
+    with util.safe_reraise():
+         ~~~~~~~~~~~~~~~~~^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/util/langhelpers.py", line 166, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/impl.py", line 174, in _do_get
+    return self._create_connection()
+           ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/base.py", line 401, in _create_connection
+    return _ConnectionRecord(self)
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/base.py", line 690, in __init__
+    self.__connect()
+    ~~~~~~~~~~~~~~^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/base.py", line 947, in __connect
+    with util.safe_reraise():
+         ~~~~~~~~~~~~~~~~~^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/util/langhelpers.py", line 166, in __exit__
+    raise exc_value.with_traceback(exc_tb)
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/pool/base.py", line 943, in __connect
+    self.dbapi_connection = connection = pool._invoke_creator(self)
+                                         ~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/engine/create.py", line 645, in connect
+    return dialect.connect(*cargs_tup, **cparams)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/engine/default.py", line 869, in connect
+    return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 982, in connect
+    return await_(
+        AsyncAdapt_asyncpg_connection.create(
+    ...<4 lines>...
+        )
+    )
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/util/concurrency.py", line 171, in await_
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/util/concurrency.py", line 209, in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/connectors/asyncio.py", line 396, in create
+    cls._handle_exception_no_connection(dbapi, error)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/Users/harshitaseeja/learn-backend/flash-sale-engine/.venv/lib/python3.14/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py", line 855, in _handle_exception_no_connection
+    raise translated_error from error
+sqlalchemy.exc.OperationalError: (sqlalchemy.dialects.postgresql.asyncpg.OperationalError) role "flashsale" does not exist
+(Background on this error at: https://sqlalche.me/e/21/e3q8)
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; d=json.load(sys.stdin); print('oversold', d['inventory']['oversold_by'], 'problems', d['inventory']['problems'], 'reconcile', d['reconcile'], 'reservations', d['reservations'], 'payments', d['payments'], 'open obligations', d['open_obligations'])
+                       ~~~~~~~~~^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook, **kw)
+  File "/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.5/Frameworks/Python.framework/Versions/3.13/lib/python3.13/json/decoder.py", line 363, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+-- 5xx and tracebacks per role:
+checkout-api: tracebacks 0
+admission-api: tracebacks 0
+relay: tracebacks 0
+ticker: tracebacks 0
+sweeper: tracebacks 0
+POST /checkout {'count': 114, 'p50_le_ms': 25.0, 'p99_le_ms': 200.0}
+POST /reservations/{reservation_id}/pay {'count': 107, 'p50_le_ms': 500.0, 'p99_le_ms': 500.0}
+-- responses by status, checkout-api (server-side):
+{'200': 215, '201': 114, '404': 2, '503': 2}

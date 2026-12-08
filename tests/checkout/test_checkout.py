@@ -2,6 +2,7 @@
 branch of ADR-0010/0015: happy paths per payment behaviour (ADR-0009), declines, unknowns, lost
 holds, capture failures, deadlines, cancellation, limits, idempotency."""
 
+import asyncio
 from datetime import timedelta
 from uuid import uuid4
 
@@ -158,6 +159,27 @@ async def test_retried_requests_are_idempotent(shop: Shop) -> None:
     await shop.checkout.pay(a.reservation_id, buyer, "tok_card", "pay-1-abcdef")
     await shop.checkout.pay(a.reservation_id, buyer, "tok_card", "pay-1-abcdef")
     assert len(await shop.payments()) == 1 and await shop.orders() == 1
+
+
+async def test_concurrent_duplicate_requests_share_one_reservation(shop: Shop) -> None:
+    """A double-click: two in-flight requests with the same key. Both must get the same
+    reservation. Before TC-4 the loser hit the unique key and answered 500 (decision log D-045)."""
+    buyer = uuid4()
+    a, b = await asyncio.gather(
+        shop.start(buyer, key="double-click-1"), shop.start(buyer, key="double-click-1")
+    )
+    assert a.reservation_id == b.reservation_id and await shop.stock() == (2, 1, 0)
+
+
+async def test_a_retry_never_releases_its_own_reservations_stock(shop: Shop) -> None:
+    """Insert-first means a retry re-runs the checks, and its *own* reservation now trips the
+    per-buyer limit. That failure must return the reservation, not release the hold, or the
+    buyer's units silently go back on sale while their reservation still counts them."""
+    buyer = uuid4()
+    first = await shop.start(buyer, qty=2, key="limit-retry-1")  # 2 = the per-buyer limit
+    again = await shop.start(buyer, qty=2, key="limit-retry-1")
+    assert again.reservation_id == first.reservation_id
+    assert await shop.stock() == (1, 2, 0)  # still held, not released
 
 
 async def test_sold_out_takes_nothing(shop: Shop) -> None:

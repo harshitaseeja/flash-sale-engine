@@ -1,0 +1,104 @@
+# M8 (zero-spend validation, docs/04-validation-plan.md): every process role in its own container
+# with its own cpuset (D-041), plus a synchronous standby reached through Toxiproxy (D-040).
+# Use with the base file:  docker compose -f docker-compose.yml -f docker-compose.m8.yml ...
+# Cores (Docker VM has 10): postgres 0-1 | standby, toxiproxy, background roles 2 | redis 3 |
+# k6 4-5 | checkout-api ${CHECKOUT_CPUS} | admission-api ${ADMISSION_CPUS}. "Co-located" sets
+# both APIs to 6-9; "isolated" gives each its own pair.
+x-app: &app
+  image: ${APP_IMAGE:-flashsale-app:local}
+  cpuset: "2"
+  environment: &env
+    FLASHSALE_DATABASE_URL: postgresql+asyncpg://flashsale:flashsale@${DB_HOST:-postgres}:5432/flashsale
+    FLASHSALE_REDIS_URL: redis://redis:6379/0
+    FLASHSALE_PAYMENT_GATEWAY_URL: http://gateway:8002
+    FLASHSALE_INVENTORY_SHARDS: "${SHARDS:-16}"
+    FLASHSALE_TRUSTED_PROXY_HOPS: "${PROXY_HOPS:-1}"
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  profiles: ["apps"]
+
+services:
+  postgres:
+    cpuset: "0-1"
+    networks:
+      default:
+        aliases: [db]  # Q6: apps can address the primary by role; failover moves this name
+    command: ["postgres", "-c", "max_connections=300", "-c", "wal_level=replica"]
+  pgbouncer:
+    cpuset: "2"
+  redis:
+    cpuset: "3"
+
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    cpuset: "2"
+    ports: ["8474:8474"]
+    profiles: ["standby"]
+  standby:
+    image: postgres:18
+    cpuset: "2"
+    entrypoint: ["/standby-entrypoint.sh"]
+    user: postgres
+    environment:
+      PGDATA: /var/lib/postgresql/standby
+    ports: ["5433:5432"]
+    volumes:
+      - ./infra/standby/entrypoint.sh:/standby-entrypoint.sh:ro
+    depends_on: [toxiproxy]
+    profiles: ["standby"]
+
+  gateway:
+    <<: *app
+    ports: ["8002:8002"]
+    environment:
+      <<: *env
+      FLASHSALE_MOCK_LATENCY_MS: "${MOCK_LATENCY_MS:-100}"
+      FLASHSALE_MOCK_JITTER_MS: "${MOCK_JITTER_MS:-100}"
+    command: ["uvicorn", "flashsale.entrypoints.mock_gateway:app", "--host", "0.0.0.0", "--port", "8002", "--log-level", "warning", "--no-access-log"]
+    depends_on: []
+  checkout-api:
+    <<: *app
+    cpuset: "${CHECKOUT_CPUS:-6-7}"
+    ports: ["8000:8000"]
+    command: ["uvicorn", "flashsale.entrypoints.checkout_api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "${CHECKOUT_WORKERS:-4}", "--log-level", "warning", "--no-access-log"]
+  admission-api:
+    <<: *app
+    cpuset: "${ADMISSION_CPUS:-8-9}"
+    ports: ["8001:8001"]
+    command: ["uvicorn", "flashsale.entrypoints.admission_api:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "${ADMISSION_WORKERS:-4}", "--log-level", "warning", "--no-access-log"]
+  relay:
+    <<: *app
+    command: ["python", "-m", "flashsale.entrypoints.outbox_relay"]
+  ticker:
+    <<: *app
+    command: ["python", "-m", "flashsale.entrypoints.admission_ticker"]
+  sweeper:
+    <<: *app
+    command: ["python", "-m", "flashsale.entrypoints.sweeper"]
+
+  cdn:
+    image: nginx:1.29
+    cpuset: "${CDN_CPUS:-6-7}"
+    ports: ["8080:8080"]
+    environment:
+      CACHE_LOCK: "${CACHE_LOCK:-on}"
+      CACHE_EXTRA: "${CACHE_EXTRA:-}"
+      NGINX_ENVSUBST_FILTER: "CACHE_"
+    volumes:
+      - ./infra/cdn/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    profiles: ["cdn"]
+
+  # Q4: extra single-core Redis instances, one per pre-queue shard (TC-2's "k").
+  redis2:
+    image: redis:8
+    cpuset: "8"
+    ports: ["6380:6379"]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    profiles: ["redis-shards"]
+  redis3:
+    image: redis:8
+    cpuset: "9"
+    ports: ["6381:6379"]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    profiles: ["redis-shards"]

@@ -54,7 +54,7 @@ convergence #6).
 - **Why our own:** one fixed algorithm (HMAC-SHA256), with constant-time comparison (`hmac.compare_digest`) and expiry checked on every verify.
 
 ### 6. Poll path: **a cacheable counter object, plus the position carried in the ticket**
-- `GET /a/drops/{d}/serving` returns `{serving, state, poll_after_ms, prequeue_assigned, updated_at}` with `Cache-Control: public, max-age=1`. It's keyed by drop only, with no cookies or query parameters in the cache key.
+- `GET /a/drops/{d}/serving` returns `{serving, state, poll_after_ms, prequeue_assigned, updated_at}` with `Cache-Control: public, max-age=1, stale-while-revalidate=2` (the `stale-while-revalidate` part was added after M8 Q5; decision log D-046). It's keyed by drop only, with no cookies or query parameters in the cache key.
 - The browser compares `serving ≥ ticket.pos` itself. That comparison is **only a UI hint**: `POST /admit` re-checks on the server, is idempotent per buyer, and returns the same token while it's valid.
 - `poll_after_ms` comes from the server, with jitter, and grows with the distance to the front.
 - **Alternatives:**

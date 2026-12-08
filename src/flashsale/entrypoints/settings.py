@@ -32,7 +32,9 @@ class Settings(BaseSettings):
     # Abuse controls (ADR-0016): on by default; a kill switch; trust X-Forwarded-For only
     # behind a proxy that sets it; per-process concurrency shedding (0 = off).
     rate_limits_enabled: bool = True
-    trust_forwarded_for: bool = False
+    # How many proxies we run in front of the API (CDN + load balancer = 2); the client IP is
+    # read that many entries from the right of X-Forwarded-For (D-039). 0 = no proxy.
+    trusted_proxy_hops: int = 0
     # Per worker, sized with Little's Law (in flight = rate x time in system; decision log
     # D-033): admission is CPU-bound (~500 req/s/worker at ~0.1 s -> ~50); checkout mostly waits
     # on the gateway, so requests in flight are cheap.

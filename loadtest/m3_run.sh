@@ -10,7 +10,7 @@ R=loadtest/results
 docker compose up -d --wait >/dev/null 2>&1
 FLASHSALE_DATABASE_URL=postgresql+asyncpg://flashsale:flashsale@localhost:5432/flashsale \
   uv run alembic upgrade head >/dev/null 2>&1
-export FLASHSALE_INVENTORY_SHARDS=16 FLASHSALE_TRUST_FORWARDED_FOR=true
+export FLASHSALE_INVENTORY_SHARDS=16 FLASHSALE_TRUSTED_PROXY_HOPS=1
 pids=()
 start() { local name=$1; shift; "$@" >"$R/m3-$name.log" 2>&1 & pids+=($!); }
 start checkout uv run uvicorn flashsale.entrypoints.checkout_api:app --workers 4 --port 8000 --log-level warning --no-access-log

@@ -17,6 +17,7 @@ from flashsale.checkout.application.ports import (
     ActiveReservationExists,
     BuyerLimitExceeded,
     ConcurrentUpdate,
+    DuplicateRequest,
 )
 from flashsale.checkout.domain.reservation import (
     Attempt,
@@ -162,7 +163,14 @@ class PostgresReservationStore:
                     raise BuyerLimitExceeded(buyer_limit, bought)
                 await conn.execute(_INSERT, _row(r, now) | {"idempotency_key": idempotency_key})
         except IntegrityError as e:
-            if "uq_reservations_one_active" in str(e.orig):
+            detail = str(e.orig)
+            # reservation_id and hold_id are both derived from (buyer, idempotency key), so any
+            # of these three keys colliding means: the same request, inserted by an earlier try.
+            if any(
+                k in detail for k in ("reservations_pkey", "uq_reservations_request", "hold_id")
+            ):
+                raise DuplicateRequest from e
+            if "uq_reservations_one_active" in detail:
                 raise ActiveReservationExists from e
             raise
 

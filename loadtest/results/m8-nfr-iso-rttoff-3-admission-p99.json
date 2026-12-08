@@ -1,0 +1,27 @@
+{
+ "GET /a/drops/{drop_id}/serving": {
+  "count": 107428,
+  "p50_le_ms": 1.0,
+  "p99_le_ms": 10.0
+ },
+ "GET unmatched": {
+  "count": 1,
+  "p50_le_ms": 1.0,
+  "p99_le_ms": 1.0
+ },
+ "POST /a/drops/{drop_id}/admit": {
+  "count": 116,
+  "p50_le_ms": 1.0,
+  "p99_le_ms": 200.0
+ },
+ "POST /a/drops/{drop_id}/join": {
+  "count": 15142,
+  "p50_le_ms": 1.0,
+  "p99_le_ms": 500.0
+ },
+ "POST unmatched": {
+  "count": 2139,
+  "p50_le_ms": 1.0,
+  "p99_le_ms": 1.0
+ }
+}

@@ -120,7 +120,7 @@ async def test_drop_to_admission(system: dict[str, object]) -> None:
 
     await tick(1.0)  # 50/s for 1 s, but only 3 units exist
     serving = await a.get(f"/a/drops/{d}/serving")
-    assert serving.headers["cache-control"] == "public, max-age=1"
+    assert serving.headers["cache-control"] == "public, max-age=1, stale-while-revalidate=2"
     assert serving.json()["serving"] == 3 and serving.json()["state"] == "open"
 
     first = [t for p, t in tickets.values() if p <= 3]

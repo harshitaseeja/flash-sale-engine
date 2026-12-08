@@ -55,13 +55,30 @@ def fingerprint(secret_ish: str) -> str:
 class Guard:
     limiter: RateLimiter | None
     rules: dict[str, Limit] = field(default_factory=lambda: dict(DEFAULT_RULES))
-    trust_forwarded_for: bool = False
+    trusted_proxy_hops: int = 0
     enabled: bool = True
 
     def client_ip(self, request: Request) -> str:
-        if self.trust_forwarded_for and (fwd := request.headers.get("x-forwarded-for")):
-            return fwd.split(",")[0].strip()  # left-most: the original client, per the proxy
-        return request.client.host if request.client else "unknown"
+        """The address the outermost *trusted* proxy saw (decision log D-039).
+
+        Every proxy appends the address it received the request from to X-Forwarded-For, so
+        only the last `trusted_proxy_hops` entries were written by proxies we run; anything to
+        their left is whatever the client claimed. The left-most entry is therefore forgeable,
+        and reading it let any client choose its own IP. Behind a CDN plus a load balancer,
+        hops = 2. With 0, the socket's peer is the client. This holds only if the origin can't
+        be reached around the proxies (restrict it to the CDN's addresses).
+        """
+        socket_ip = request.client.host if request.client else "unknown"
+        if self.trusted_proxy_hops <= 0:
+            return socket_ip
+        chain = [a.strip() for a in request.headers.get("x-forwarded-for", "").split(",")]
+        chain = [a for a in chain if a]
+        if not chain:
+            return socket_ip
+        # Fewer entries than trusted hops: the request skipped a proxy; take the furthest seen.
+        return (
+            chain[-self.trusted_proxy_hops] if len(chain) >= self.trusted_proxy_hops else chain[0]
+        )
 
     async def limit(self, rule: str, subject: str) -> None:
         if not self.enabled or self.limiter is None:

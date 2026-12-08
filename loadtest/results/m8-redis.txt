@@ -1,0 +1,12 @@
+redis3-1 0.12% redis2-1 0.13% redis-1 84.71% catalog-e2e-redis 0.08% {"k": 1, "joins": 375651, "joins_per_s": 37565}
+
+redis3-1 0.13% redis2-1 93.34% redis-1 94.67% catalog-e2e-redis 0.09% {"k": 2, "joins": 361829, "joins_per_s": 36183}
+
+redis3-1 64.89% redis2-1 54.39% redis-1 64.58% catalog-e2e-redis 0.15% {"k": 3, "joins": 432963, "joins_per_s": 43296}
+
+redis3-1 0.14% redis2-1 0.15% redis-1 74.71% catalog-e2e-redis 0.12% {"k": 1, "joins": 340183, "joins_per_s": 34018}
+
+redis3-1 0.20% redis2-1 82.05% redis-1 84.10% catalog-e2e-redis 0.09% {"k": 2, "joins": 421280, "joins_per_s": 42128}
+
+redis3-1 64.82% redis2-1 59.43% redis-1 62.96% catalog-e2e-redis 0.10% {"k": 3, "joins": 456650, "joins_per_s": 45665}
+

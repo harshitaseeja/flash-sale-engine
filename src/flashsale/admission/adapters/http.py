@@ -62,7 +62,9 @@ def install(app: FastAPI, facade: AdmissionFacade, guard: Guard | None = None) -
     async def serving(drop_id: UUID, response: Response) -> dict[str, object]:
         c = await facade.counter(drop_id)
         # Shared by every waiter of this drop: cacheable for 1 s by a CDN (ADR-0014 section 6).
-        response.headers["Cache-Control"] = "public, max-age=1"
+        # stale-while-revalidate: at expiry the CDN keeps serving the old copy while ONE request
+        # refreshes it; without it, every concurrent miss at expiry reaches us (M8 Q5, D-046).
+        response.headers["Cache-Control"] = "public, max-age=1, stale-while-revalidate=2"
         return {
             "serving": c.serving,
             "state": c.state,

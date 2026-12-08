@@ -41,7 +41,7 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     app = FastAPI(title="flashsale admission-api", lifespan=lifespan)
     guard = Guard(
         RateLimiter(redis),
-        trust_forwarded_for=settings.trust_forwarded_for,
+        trusted_proxy_hops=settings.trusted_proxy_hops,
         enabled=settings.rate_limits_enabled,
     )
     edge.install(app, settings.admission_max_in_flight)

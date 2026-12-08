@@ -2,14 +2,14 @@
   "buyers": 2000,
   "confirmed": 100,
   "failed_capture": 2,
-  "abandoned": 7,
-  "declined_then_retried": 7,
-  "sold_out_seen": 1891,
+  "abandoned": 15,
+  "declined_then_retried": 6,
+  "sold_out_seen": 1883,
   "checkout_sold_out": 0,
   "turn_expired": 0,
   "gave_up": 0,
-  "retried": 9922,
+  "retried": 9771,
   "errors": 0,
-  "http_reqs": 198397,
-  "p99_ms": 253.04168263999952
+  "http_reqs": 106604,
+  "p99_ms": 2560.5470197599957
 }

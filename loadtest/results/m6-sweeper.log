@@ -29,3 +29,7 @@
 {"event": "sweeper pass failed", "exc_info": ["<class 'sqlalchemy.exc.OperationalError'>", "OperationalError('(sqlalchemy.dialects.postgresql.asyncpg.OperationalError) the database system is shutting down')", "<traceback object at 0x10e04ce40>"], "level": "error", "timestamp": "2026-12-06T10:23:24.426475Z"}
 {"event": "sweeper pass failed", "exc_info": ["<class 'ConnectionError'>", "ConnectionError('unexpected connection_lost() call')", "<traceback object at 0x10e1eca80>"], "level": "error", "timestamp": "2026-12-06T10:23:25.440561Z"}
 {"event": "sweeper stopped", "level": "info", "timestamp": "2026-12-06T10:27:54.095916Z"}
+{"event": "sweeper started (every 1.00s)", "level": "info", "timestamp": "2026-12-08T04:12:57.182761Z"}
+{"event": "sweeper started (every 1.00s)", "level": "info", "timestamp": "2026-12-08T04:13:46.660695Z"}
+{"event": "sweeper pass failed", "exc_info": ["<class 'sqlalchemy.exc.OperationalError'>", "OperationalError('(sqlalchemy.dialects.postgresql.asyncpg.OperationalError) the database system is shutting down')", "<traceback object at 0x10e44a1c0>"], "level": "error", "timestamp": "2026-12-08T04:14:12.550583Z"}
+{"event": "sweeper stopped", "level": "info", "timestamp": "2026-12-08T04:17:00.092834Z"}

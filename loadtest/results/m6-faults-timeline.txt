@@ -1,20 +1,20 @@
-1796552522 started gateway pid 57297
-1796552522 started checkout pid 57302
-1796552522 started admission pid 57307
-1796552522 started relay pid 57312
-1796552522 started tickerA pid 57317
-1796552522 started tickerB pid 57322
-1796552522 started sweeper pid 57327
-1796552531 drop 89aaa239-de87-4fec-9655-873c023cc32d (T0 in 10 s)
-1796552551 KILL -9 sweeper
-1796552556 KILL -9 tickerA
-1796552566 KILL -9 relay
-1796552571 started sweeper pid 57946
-1796552576 started tickerA pid 57954
-1796552581 started relay pid 57965
-1796552591 KILL -9 tickerB
-1796552601 postgres RESTART
-1796552605 postgres back
-1796552635 redis PAUSE 5s
-1796552641 redis UNPAUSED
-1796552851 k6 done; letting the sweeper settle for 20 s
+1796703172 started gateway pid 79651
+1796703172 started checkout pid 79656
+1796703172 started admission pid 79661
+1796703172 started relay pid 79666
+1796703172 started tickerA pid 79671
+1796703172 started tickerB pid 79676
+1796703172 started sweeper pid 79681
+1796703181 drop 4b28f01c-16ea-4077-a37c-b14015cbf2bc (T0 in 10 s)
+1796703201 KILL -9 sweeper
+1796703206 KILL -9 tickerA
+1796703216 KILL -9 relay
+1796703221 started sweeper pid 80280
+1796703226 started tickerA pid 80309
+1796703231 started relay pid 80318
+1796703241 KILL -9 tickerB
+1796703251 postgres RESTART
+1796703253 postgres back
+1796703283 redis PAUSE 5s
+1796703288 redis UNPAUSED
+1796703397 k6 done; letting the sweeper settle for 20 s

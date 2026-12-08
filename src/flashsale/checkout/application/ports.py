@@ -17,6 +17,10 @@ class BuyerLimitExceeded(Exception):
         self.limit, self.already = limit, already
 
 
+class DuplicateRequest(Exception):
+    """A reservation for this (buyer, idempotency key) already exists: the request is a retry."""
+
+
 class ConcurrentUpdate(Exception):
     """Someone else saved this reservation since we loaded it (optimistic version check)."""
 
@@ -25,7 +29,8 @@ class ReservationStore(Protocol):
     async def insert_new(
         self, r: Reservation, idempotency_key: str, buyer_limit: int, now: datetime
     ) -> None:
-        """Insert, enforcing the one-active rule and the per-buyer limit in one transaction."""
+        """Insert, enforcing the one-active rule and the per-buyer limit in one transaction.
+        Raises DuplicateRequest if this (buyer, idempotency key) was already inserted."""
         ...
 
     async def get(self, reservation_id: UUID) -> Reservation | None: ...

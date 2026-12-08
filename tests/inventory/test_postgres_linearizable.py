@@ -73,7 +73,8 @@ async def test_concurrent_histories_are_linearizable(
     clean_engine: AsyncEngine, adapter: str
 ) -> None:
     ledger = FACTORIES[adapter](clean_engine, None)
-    rng = random.Random(os.environ.get("LINEARIZABILITY_SEED", f"m1-{adapter}"))
+    seed = os.environ.get("LINEARIZABILITY_SEED", f"m1-{adapter}")
+    rng = random.Random(seed)
     for round_no in range(ROUNDS):
         drop_id = uuid4()
         await ledger.create_pool(drop_id, STOCK)
@@ -88,16 +89,18 @@ async def test_concurrent_histories_are_linearizable(
         except Exception as e:  # keep the evidence, then fail
             ok, error = False, e
         if not ok:
-            report = _dump(adapter, round_no, history, error)
+            report = _dump(adapter, round_no, history, error, seed)
             pytest.fail(f"round {round_no}: not linearizable or errored; history in {report}")
 
 
-def _dump(adapter: str, round_no: int, history: list[Op], error: Exception | None) -> Path:
+def _dump(
+    adapter: str, round_no: int, history: list[Op], error: Exception | None, seed: str
+) -> Path:
     """Intermittent failures must leave evidence (one failure in M2 left none)."""
     out = Path(__file__).resolve().parents[2] / ".test-failures"
     out.mkdir(exist_ok=True)
     path = out / f"linearizability-{adapter}-round{round_no}-{time.time_ns()}.txt"
-    lines = [f"adapter={adapter} round={round_no} error={error!r}"]
+    lines = [f"adapter={adapter} round={round_no} seed={seed} error={error!r}"]
     lines += [
         f"c{o.client} {o.name}({o.hold_id}) qty={o.qty} "
         f"[{o.invoked_ns}..{o.returned_ns}] -> {o.result}"

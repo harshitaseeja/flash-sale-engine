@@ -6,7 +6,7 @@ R=loadtest/results
 docker compose up -d --wait >/dev/null 2>&1
 FLASHSALE_DATABASE_URL=postgresql+asyncpg://flashsale:flashsale@localhost:5432/flashsale \
   uv run alembic upgrade head >/dev/null 2>&1
-export FLASHSALE_INVENTORY_SHARDS=16 FLASHSALE_TRUST_FORWARDED_FOR=true FLASHSALE_MOCK_LATENCY_MS=100 FLASHSALE_MOCK_JITTER_MS=100
+export FLASHSALE_INVENTORY_SHARDS=16 FLASHSALE_TRUSTED_PROXY_HOPS=1 FLASHSALE_MOCK_LATENCY_MS=100 FLASHSALE_MOCK_JITTER_MS=100
 pids=()
 start() { local name=$1; shift; "$@" >"$R/m4-$name.log" 2>&1 & pids+=($!); }
 start gateway uv run uvicorn flashsale.entrypoints.mock_gateway:app --port 8002 --log-level warning --no-access-log

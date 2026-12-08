@@ -4,6 +4,44 @@ Concepts we picked up along the way, in our own words, newest first.
 
 <!-- Format: ## Concept — one-paragraph explanation, where it showed up, link to ADR/code -->
 
+## Ordered locking only protects you from other ordered lockers
+
+The classic deadlock rule is "always take locks in the same order". Our slow hold path did:
+it locked every shard in shard order, and its comment proudly said "no deadlocks". But other
+writers (releasing a multi-shard hold, expiring leases) updated the same rows in whatever order the
+query plan chose. One ordered party doesn't make a cycle impossible; *every* party must agree. The
+alternative is to accept that deadlocks happen, let the database detect them (Postgres aborts one
+victim after `deadlock_timeout`), and **retry the victim**, which is safe when the operation is
+idempotent. We chose retries, because the ordered alternative costs an extra locking query on every
+common single-shard operation. The bug hid for a week because it needed a rare interleaving. Only a
+long soak with saved evidence caught it, and only a test that *forces* the interleaving pins it down.
+Showed up in: M8 Q7, decision log D-047.
+
+## Pooling beats partitioning for bursty work
+
+We expected giving the checkout API its own CPU cores to fix its slow tail, because surely the
+waiting room's polling storm was stealing its CPU. It made things worse. Checkout is idle most of a
+sale, then needs everything at once for a few seconds after a release. On shared cores it borrows
+the waiting room's idle capacity at that moment; on dedicated cores it queues. This is
+**statistical multiplexing**: bursty, uncorrelated loads on a shared pool need less total capacity
+than the same loads in separate boxes. Partition for *isolation* (one tenant can't hurt another);
+pool for *efficiency*. Separately: when you benchmark, **reset state between runs and alternate the
+order**. Our first A/B had 82,601 leftover rows from earlier runs, and the second contender always
+ran on the bigger tables.
+Showed up in: M8 Q2 ([m8-local-validation.md](experiments/m8-local-validation.md)), decision log D-044.
+
+## X-Forwarded-For: trust it from the right, a fixed number of hops
+
+Each proxy a request passes through *appends* the address it received the request from to
+`X-Forwarded-For`. So the header reads left to right as "whatever the client claimed, …, what my
+proxies saw". Only the entries your own proxies added can be trusted, and those are the last ones.
+Reading the **left-most** entry, as our guard did, lets any client pick its own IP and walk
+around per-IP rate limits. The fix is to know how many proxies you run (CDN plus load balancer = 2)
+and take the entry that many places from the right. Ours hid because the load test *needed* the
+spoofable behaviour to give each simulated buyer its own IP: a harness convenience became a
+production hole.
+Showed up in: decision log D-039, planning the move behind a CDN ([04-validation-plan.md](04-validation-plan.md)).
+
 ## Single-threaded stores turn O(n) into "everyone waits"
 
 Redis runs one command (or Lua script) at a time. That's what makes our scripts atomic, and it's

@@ -14,6 +14,7 @@ dependencies = [
     "redis>=8.2.0",
     "prometheus-client>=0.26.0",
     "structlog>=26.1.0",
+    "httpx>=0.29.0",
 ]
 
 [dependency-groups]
@@ -22,7 +23,6 @@ dev = [
     "pytest-asyncio",
     "hypothesis",
     "testcontainers[postgres]",
-    "httpx",
     "ruff",
     "mypy",
     "import-linter",

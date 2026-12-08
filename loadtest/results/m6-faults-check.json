@@ -12,17 +12,17 @@
  "reconcile": [],
  "reservations": {
   "confirmed": 100,
-  "released": 7,
+  "released": 15,
   "failed": 2
  },
  "release_reasons": {
-  "expired": 7
+  "expired": 15
  },
  "confirmed_units": 100,
  "open_obligations": 0,
  "payments": {
   "captured": 100,
-  "declined": 7,
+  "declined": 6,
   "failed_capture": 2
  }
 }

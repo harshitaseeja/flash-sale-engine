@@ -8,6 +8,105 @@ Format: **D-NNN · title** (milestone, date): the options considered, the choice
 
 ---
 
+**D-047 · Every multi-shard writer retries the deadlock victim; the M2 flake is explained** (M8, 2026-12-08)
+- **Found by:** the M8 soak. Batch 3 (fast commits) failed with `deadlock detected` at round 46. Thanks to D-013's evidence capture, the history was saved this time (`.test-failures/linearizability-sharded-round46-…`). M2's unexplained failure, which left no evidence, is almost certainly the same bug.
+- **Cause:**
+  - the slow hold path locks every shard in shard order, and its comment claimed that meant "no deadlocks";
+  - a multi-shard release, commit or revert, and lease expiry, lock shards in **any** order;
+  - so the two can form a cycle. Postgres aborts one side. Transitions already retried the deadlock; the slow hold and lease expiry didn't, so the error escaped (a 500, or a failed sweeper pass).
+- **Options:**
+  - (a) make every writer lock in shard order: an extra `SELECT … ORDER BY shard FOR UPDATE` on every transition, which is the common, single-shard case;
+  - (b) retry the deadlock victim everywhere (5 tries, then `LedgerBusy`), the pattern transitions already used.
+- **Choice:** (b).
+- **Why:** deadlocks happen only on the rare multi-shard path, so (b) costs nothing in the common case. Postgres detects the cycle for us, and the retried statement is idempotent.
+- **Verification:** a deterministic regression test forces the cycle and makes the slow hold the victim (`test_slow_hold_survives_being_the_deadlock_victim`). It fails on the old code with the same error as the soak and passes now. Evidence files now also record the random seed, so any future failure can be replayed.
+
+**D-046 · `/serving` asks edges for stale-while-revalidate** (M8, 2026-12-08; amends ADR-0014 §6)
+- **Found by:** M8 Q5. With `max-age=1` alone, each expiry let a burst of concurrent misses through to the origin (15–36 req/s at 5–8k req/s of clients), even with request collapsing. With stale-while-revalidate it was flat at 0.5 req/s.
+- **Options:**
+  - (a) leave it to each CDN's configuration: it works, but it's easy to forget and differs per vendor;
+  - (b) a longer `max-age`: fewer expiries, but staler counters for everyone, all the time;
+  - (c) `stale-while-revalidate=2` in the origin's `Cache-Control`: a standard directive (RFC 5861) that nginx and major CDNs honour.
+- **Choice:** (c).
+- **Why:** origin load stops depending on how many people are polling, which is the whole point of caching the counter. The staleness (≤ about 2 s) only affects a UI hint, and `/admit` re-checks on the server.
+
+**D-045 · TC-4 built: 5 transactions → 2 per reserve; the hold and the insert stay separate** (M8, 2026-12-08)
+- **Measured:** reserve p50 −25 % with fast commits; **unchanged with 6 ms commits**. The removed transactions were read-only, so none of them waited for a commit. The reserve's two commit waits (hold, insert) remain. The tail and the saturation knee (< 400/s per 4 workers at 6 ms) didn't move.
+- **Kept anyway, because:**
+  - it fixed a real bug: a double-click with the same idempotency key answered 500;
+  - it removes CPU and round trips per request;
+  - the code is no more complex, because the retry handling became explicit.
+- **Option rejected:** one transaction for the hold and the reservation insert, which would mean one commit wait. It couples Inventory's and Checkout's transactions, undoing ADR-0010's network-safe protocol and blocking TC-5 (Inventory in its own store), all to save about 6 ms of a 100 ms budget.
+- **Lesson:** under synchronous replication, count **commit waits**, not transactions. Read-only transactions are cheap; each write commit costs a round trip to the standby.
+
+**D-044 · Don't partition CPU between process roles of one cell; pool it** (M8, 2026-12-08)
+- **Found by:** M8 Q2. Six interleaved sales, same harness and same total cores: reserve p99 was **≤ 200 ms co-located** (3 of 3), but ≤ 2.5 s / 500 / 500 ms with admission-api and checkout-api on separate cores. checkout-api idles at 4 % for most of a sale, then pins its cores (210 %) during the burst of reserves just after release.
+- **Options:**
+  - (a) dedicated cores (or machines) per role, which was ADR-0005's instinct and M6's hypothesis;
+  - (b) shared cores within a cell, with each role's concurrency capped by its own shedder (D-033);
+  - (c) autoscaling per role.
+- **Choice:** (b) for the laptop and for sizing a cell. (c) where the platform allows it, because it's (b) with elastic capacity.
+- **Why:** bursty loads that aren't correlated share capacity better than they partition it. When checkout bursts, admission is quiet, and vice versa. Dedicated capacity is still right for *isolation* (TC-1 cells, blast radius); it's wrong for *efficiency* inside one cell. M6's reserve miss was the burst meeting checkout's CPU cost per request, not interference from the polling storm. **ADR-0005's separate process roles stay:** they're about deploying and scaling independently, not about pinning cores.
+
+**D-043 · Pacing by the merchant's payment-gateway limit moves from Tier C (TC-7) to Tier B** (M8, 2026-12-08)
+- **Found by:** M8 Q3 desk research. Stripe's documented defaults are 100 req/s per account, **25 req/s per endpoint** and 50 requests in flight, and its docs name flash sales as a cause of rate limiting and ask for **6 weeks' notice** to raise them. Razorpay publishes no number; raising it goes through support, case by case.
+- **Consequence:** on default limits one merchant sells at most about **25 orders/s**, 80× below the 2,000 holds/s Inventory was designed for (D-007). The gateway, not our database, sets a drop's sell rate.
+- **Options:**
+  - (a) keep it in Tier C, and let gateway 429s become UNKNOWNs. Safe (ADR-0015), but buyers wait, stock sits in holds that can't be paid for, and the sweeper does the work;
+  - (b) cap admission's release rate at the merchant's gateway throughput, and add a per-merchant concurrency cap on gateway calls in Checkout;
+  - (c) queue payments inside Checkout. That only moves the wait to after the hold, which ties up stock.
+- **Choice:** (b), plus an operational rule: before a large drop, get the merchant's gateway limit confirmed and raised weeks ahead.
+- **Why:** admission is the one place where waiting costs nothing: no stock is held, and nothing is half done. Little's Law gives the cap: buyers in checkout ≈ release rate × checkout time, so release rate ≤ the gateway's orders/s. Not built yet; it goes on the follow-up list with TC-7's design.
+
+**D-042 · The shard count is sized from measured commit latency, not fixed at 16** (M8, 2026-12-08; amends ADR-0012)
+- **Found by:** M8 Q1. One hot row runs at 77–86 % of 1 ÷ commit latency, and N shards at about 0.7 × N ÷ commit latency, until Postgres's CPU ceiling (about 3–4k holds/s on 2 cores). 16 shards stop meeting the required 4,000/s once commits take more than about 3 ms.
+- **Options:**
+  - (a) keep 16: fine on a fast local disk, too few on a synchronously replicated cloud database;
+  - (b) a large fixed number (128): wasted CPU, and slower below the CPU ceiling (64 was often slower than 32);
+  - (c) size it: **shards ≥ target holds/s × commit latency ÷ 0.7**, rounded up to a power of two, using commit latency measured on the target database.
+- **Choice:** (c). 16 stays the default for local runs.
+- **Why:** the measured curve gives the formula directly. Over-sharding costs CPU, which is the other limit. Add Postgres CPU first when the CPU ceiling binds.
+
+**D-041 · Separate the CPUs by containerising the roles, not by a second machine** (M8 plan, 2026-12-06)
+- **Question:** M6's reserve p99 miss (≤ 1 s) is blamed on 2,000 polling buyers sharing CPUs with checkout. How do we test that without separate machines?
+- **Options:**
+  - (a) a second computer on the LAN: real separation, but no second machine is assumed;
+  - (b) cap the Docker VM's CPUs and leave the apps on macOS: macOS can't pin processes to cores, so the apps still float;
+  - (c) one app image, each role in its own container with its own `cpuset` inside the Docker VM.
+- **Choice:** (c).
+- **Why:** it's the only free option that removes contention *and* moves the APIs onto Linux's listen backlog, another M6 open item. **Limit:** the VM's virtual CPUs float between macOS performance and efficiency cores, so results are compared co-located vs isolated on the same harness, three runs each, never as absolute numbers.
+
+**D-040 · Emulate commit latency with a synchronous standby behind a latency proxy** (M8 plan, 2026-12-06)
+- **Question:** the cloud run's first question was commit latency on a real network disk. How do we answer it for free?
+- **Options:**
+  - (a) slow the disk itself (`dm-delay`): not available inside Docker Desktop's VM;
+  - (b) Postgres `commit_delay`: the wrong mechanism. It waits so that commits can batch, and it does nothing when few backends are committing;
+  - (c) `pg_sleep` inside test transactions: holds locks, but skips group commit and the WAL path;
+  - (d) a synchronous streaming standby whose replication connection goes through Toxiproxy with a latency toxic;
+  - (e) a free-tier cloud VM: one real point on a tiny instance.
+- **Choice:** (d) for the curve. (e) is optional, as calibration (04 §4).
+- **Why:** with `synchronous_commit = on`, every commit waits for a round trip to the standby while still holding its row locks. That is exactly the cost a Multi-AZ database adds, and group commit still applies. A curve at 0–8 ms answers the real question ("what does commit latency do to us?") for any disk, which one rented point can't. The same standby also gives us a failover fault (04 §3.5).
+
+**D-039 · Client IP comes from a fixed number of trusted hops, counted from the right** (M8 plan, 2026-12-06)
+- **Found by:** planning where the API would sit behind a CDN and a load balancer. `RequestGuard.client_ip` reads the **left-most** `X-Forwarded-For` entry. Every proxy *appends* to that header, so the left-most entry is whatever the client sent: **anyone can choose their own IP and escape the per-IP limits** (ADR-0016).
+- **Options:**
+  - (a) left-most entry (today): spoofable;
+  - (b) right-most entry: correct behind exactly one proxy, wrong behind a CDN plus a load balancer;
+  - (c) `trusted_proxy_hops: int`: take the entry that many places from the right; 0 means use the socket's address;
+  - (d) parse a provider-specific header (`CloudFront-Viewer-Address`, `CF-Connecting-IP`): exact, but ties the code to one vendor.
+- **Choice:** (c). Production behind a CDN and a load balancer is 2. Load tests set one more hop, explicitly, so that k6's per-buyer addresses count.
+- **Why:** it is correct for any proxy chain we configure, and it can't be forged beyond the hops we trust. Our M6 load tests relied on the spoofable behaviour, which is how the bug hid: the harness needed it, so nobody questioned it. Implement in 04 §3.0, with a test that a forged left-most entry is ignored.
+
+**D-038 · No paid cloud: validate at zero spend, by curves instead of a single full-size point** (M8 plan, 2026-12-06; **replaces ADR-0007 §11's M6 cloud runs**)
+- **Constraint:** Harshit: this is a learning project and no money is spent.
+- **Options:**
+  - (a) the paid run: costed at about $130, AWS Mumbai, 3 sessions. Ruled out by the constraint;
+  - (b) free credits or always-free tiers for the whole run: small instance types only (for example AWS's free plan), so not Tier B either. It also needs a new account and a card on file;
+  - (c) skip validation and write the retrospective now: leaves M6's open NFR and the commit-latency question unanswered;
+  - (d) reproduce each *mechanism* on the laptop at small scale, measure how the result changes with the variable that matters (commit latency, CPU contention, cache TTL, Redis cores), and read the real environment's value off that curve from published figures. (b) is used optionally, for one calibration point.
+- **Choice:** (d), plan in [04-validation-plan.md](04-validation-plan.md).
+- **Why:** almost every cloud question was a question about a mechanism, and mechanisms reproduce at small scale. What doesn't reproduce is stated as an **accepted gap** (full Tier B volume, ALB warm-up, real CDN POPs, RDS DNS failover), not quietly dropped.
+
 **D-037 · Benchmark at target scale before trusting a design that touches "all of X" at once** (M7 prep, 2026-12-06)
 - **What happened:** ADR-0014's T0 shuffle passed every test at 200 buyers, but blocked Redis for 1.7 s at 500k (amendment 2).
 - **Choice:** any single operation over a whole collection (a shuffle, a scan, "release everyone") gets a quick benchmark at the target tier's size before it's accepted.

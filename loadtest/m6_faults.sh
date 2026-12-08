@@ -7,7 +7,7 @@ R=loadtest/results; PY=.venv/bin/python; UV=.venv/bin/uvicorn
 docker compose up -d --wait >/dev/null 2>&1
 FLASHSALE_DATABASE_URL=postgresql+asyncpg://flashsale:flashsale@localhost:5432/flashsale \
   uv run alembic upgrade head >/dev/null 2>&1
-export FLASHSALE_INVENTORY_SHARDS=16 FLASHSALE_TRUST_FORWARDED_FOR=true FLASHSALE_MOCK_LATENCY_MS=100 FLASHSALE_MOCK_JITTER_MS=100
+export FLASHSALE_INVENTORY_SHARDS=16 FLASHSALE_TRUSTED_PROXY_HOPS=1 FLASHSALE_MOCK_LATENCY_MS=100 FLASHSALE_MOCK_JITTER_MS=100
 TL=$R/m6-faults-timeline.txt; : > "$TL"
 note() { echo "$(date +%s) $*" | tee -a "$TL"; }
 # macOS ships bash 3.2 (no associative arrays): one PID file per process role.

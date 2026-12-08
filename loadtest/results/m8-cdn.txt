@@ -1,0 +1,7 @@
+lock=on rate=5000 origin_reqs=468 origin_rps=15.6 {"rate":5000,"requests":140984,"achieved_rps":4697,"dropped":9015,"p50":0.212584,"p99":157.36562366999996,"hits":140516,"misses":468,"other":0,"not_200":0}
+lock=on rate=10000 origin_reqs=790 origin_rps=26.3 {"rate":10000,"requests":170792,"achieved_rps":5613,"dropped":114447,"p50":0.605396,"p99":348.41863393999995,"hits":170002,"misses":790,"other":0,"not_200":0}
+lock=off rate=5000 origin_reqs=1083 origin_rps=36.1 {"rate":5000,"requests":147725,"achieved_rps":4922,"dropped":2305,"p50":0.197708,"p99":79.80797007999999,"hits":146642,"misses":1083,"other":0,"not_200":0}
+lock=off rate=10000 origin_reqs=801 origin_rps=26.7 {"rate":10000,"requests":231666,"achieved_rps":7690,"dropped":68322,"p50":0.428917,"p99":232.75482094999998,"hits":230865,"misses":801,"other":0,"not_200":0}
+lock=swr rate=5000 origin_reqs=16 origin_rps=0.5 {"rate":5000,"requests":148785,"achieved_rps":4959,"dropped":1218,"p50":0.203584,"p99":44.4625932799998,"hits":148784,"misses":1,"other":0,"not_200":0}
+lock=swr rate=10000 origin_reqs=16 origin_rps=0.5 {"rate":10000,"requests":243777,"achieved_rps":8076,"dropped":56172,"p50":0.342167,"p99":145.31915323999996,"hits":243777,"misses":0,"other":0,"not_200":0}
+lock=on rate=5000 origin_reqs=16 origin_rps=0.5 {"rate":5000,"requests":131039,"achieved_rps":4363,"dropped":18959,"p50":0.222417,"p99":244.7360305,"hits":131023,"misses":16,"other":0,"not_200":0}

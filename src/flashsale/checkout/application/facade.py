@@ -9,7 +9,7 @@ retried until done.
 
 import logging
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
 from uuid import UUID
@@ -19,6 +19,7 @@ from flashsale.checkout.application.ports import (
     ActiveReservationExists,
     BuyerLimitExceeded,
     ConcurrentUpdate,
+    DuplicateRequest,
     ReservationStore,
 )
 from flashsale.checkout.domain.reservation import (
@@ -28,7 +29,7 @@ from flashsale.checkout.domain.reservation import (
     Reservation,
     State,
 )
-from flashsale.drop.application.facade import DropFacade
+from flashsale.drop.application.facade import DropConfig, DropFacade, DropState
 from flashsale.inventory.application.facade import CommitResult, Held, HoldState, InventoryFacade
 from flashsale.payments.application.facade import (
     AuthStatus,
@@ -98,6 +99,19 @@ class CheckoutFacade:
     drops: DropFacade
     payments: PaymentGateway
     clock: Clock
+    # A scheduled drop's settings are frozen (Drop context), so each process keeps them after
+    # the first read: one transaction fewer per reserve (TC-4, decision log D-045).
+    _configs: dict[UUID, DropConfig] = field(default_factory=dict, compare=False, repr=False)
+
+    async def _config(self, drop_id: UUID) -> DropConfig:
+        if (c := self._configs.get(drop_id)) is not None:
+            return c
+        drop = await self.drops.get(None, drop_id)
+        if drop.state is not DropState.DRAFT:  # frozen from here on
+            if len(self._configs) > 10_000:
+                self._configs.clear()
+            self._configs[drop_id] = drop.config
+        return drop.config
 
     # --- starting checkout (ADR-0010 section 3a) --------------------------------------------
 
@@ -105,11 +119,9 @@ class CheckoutFacade:
         passed: AdmissionPass = self.admission.verify_admission(admission_token)  # offline
         if not 1 <= qty <= passed.max_units:
             raise QtyNotAllowed(f"qty must be within 1..{passed.max_units}")
-        existing = await self.store.by_request(passed.buyer_id, idempotency_key)
-        if existing is not None:
-            return existing  # a retried request finds the same reservation
-        drop = await self.drops.get(None, passed.drop_id)
-        c = drop.config
+        # Insert first (TC-4): no idempotency lookup up front. A retry is recognised further down,
+        # when its deterministic hold is already there and its insert conflicts.
+        c = await self._config(passed.drop_id)
         now = self.clock.now()
         hold_id = uuid.uuid5(_NS, f"hold:{passed.buyer_id}:{idempotency_key}")
         x, y = timedelta(minutes=c.details_minutes), timedelta(minutes=c.payment_minutes)
@@ -130,7 +142,15 @@ class CheckoutFacade:
         )
         try:
             await self.store.insert_new(r, idempotency_key, c.buyer_limit, now)
-        except ActiveReservationExists, BuyerLimitExceeded:
+        except (DuplicateRequest, ActiveReservationExists, BuyerLimitExceeded) as failed:
+            # Is this request a retry? Its own earlier reservation trips every one of these checks
+            # (same key, "already active", counted against the limit), and the hold it got back
+            # is that reservation's hold, which must never be released here.
+            existing = await self.store.by_request(passed.buyer_id, idempotency_key)
+            if existing is not None:
+                return existing
+            if isinstance(failed, DuplicateRequest):
+                raise  # can't happen: a duplicate key means the row exists
             await self.inventory.release(hold_id)  # the other tab won: give the units back
             raise
         try:  # the admission became a hold: stop counting it as outstanding (ADR-0015 section 7)

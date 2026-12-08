@@ -70,3 +70,14 @@ and bounded the number of writers.
   - M6 measures real-disk commit latency and the sizing rule needs more than about 64 shards for the target: consider asynchronous commit for holds (a durability trade-off) or D.
   - The cause of the single unexplained linearizability failure is found (`.test-failures/` evidence).
   - Tier C (M7).
+
+## Amendment 1 (2026-12-08): size the shard count from measured commit latency
+
+M8 Q1 measured hold throughput against real (emulated) commit latency. One hot row runs at
+77–86 % of 1 ÷ commit latency, and N shards at about 0.7 × N ÷ commit latency, until Postgres's
+CPU ceiling. The fixed 16 shards stop meeting the required 4,000 holds/s once commits take more than
+about 3 ms, which is typical of a synchronously replicated cloud database. The shard count is now
+sized as **shards ≥ target holds/s × commit latency ÷ 0.7**, rounded up to a power of two: 16 at
+2.5 ms, 64 at 6–10 ms. Past the CPU ceiling, add CPU rather than shards, because extra shards cost CPU
+to scan. Decision log D-042;
+[m8-local-validation.md](../experiments/m8-local-validation.md).

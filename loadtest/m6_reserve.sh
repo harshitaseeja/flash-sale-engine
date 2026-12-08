@@ -4,7 +4,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 R=loadtest/results; UV=.venv/bin/uvicorn; PY=.venv/bin/python
 docker compose up -d --wait >/dev/null 2>&1
-export FLASHSALE_INVENTORY_SHARDS=16 FLASHSALE_TRUST_FORWARDED_FOR=true
+export FLASHSALE_INVENTORY_SHARDS=16 FLASHSALE_TRUSTED_PROXY_HOPS=1
 MP=/tmp/claude-504/prom/iso; rm -rf "$MP"; mkdir -p "$MP"; pids=()
 $UV flashsale.entrypoints.mock_gateway:app --port 8002 --log-level warning >/dev/null 2>&1 & pids+=($!)
 PROMETHEUS_MULTIPROC_DIR="$MP" $UV flashsale.entrypoints.checkout_api:app --workers 4 --port 8000 --log-level warning --no-access-log >"$R/m6-reserve-checkout.log" 2>&1 & pids+=($!)

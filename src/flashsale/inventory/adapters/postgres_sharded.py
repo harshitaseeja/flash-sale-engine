@@ -44,6 +44,12 @@ from flashsale.inventory.domain.stock_pool import (
 from flashsale.shared.clock import Clock
 
 DEADLOCK = "40P01"
+DEADLOCK_RETRIES = 5
+
+
+def _is_deadlock(e: DBAPIError) -> bool:
+    return (getattr(e.orig, "sqlstate", None) or getattr(e.orig, "pgcode", None)) == DEADLOCK
+
 
 _HOLD_PARAMS = (
     bindparam("qty", type_=Integer),
@@ -217,28 +223,23 @@ class ShardedPostgresLedger(GuardedPostgresLedger):
     async def hold(
         self, drop_id: UUID, hold_id: UUID, qty: int, lease_until: datetime
     ) -> HoldResult:
+        params = {"qty": qty, "drop_id": drop_id, "hold_id": hold_id, "lease_until": lease_until}
         try:
-            async with self._engine.begin() as conn:
-                pre = (
-                    await conn.execute(
-                        PRECHECK,
-                        {"now": self._now_param(), "hold_id": hold_id, "drop_id": drop_id},
-                    )
-                ).one()
-            if pre.seen:
-                return Held(hold_id)
-            if not pre.pool_exists:
-                raise UnknownPool(drop_id)
-            if lease_until <= pre.now:
-                raise InvalidRequest("lease must end in the future")
-            params = {
-                "qty": qty,
-                "drop_id": drop_id,
-                "hold_id": hold_id,
-                "lease_until": lease_until,
-            }
-            for _ in range(2):  # 1. fast path: one random eligible shard
+            for attempt in range(2):  # 1. fast path: one random eligible shard
                 async with self._engine.begin() as conn:
+                    if attempt == 0:  # the precheck shares the first attempt's transaction (TC-4)
+                        pre = (
+                            await conn.execute(
+                                PRECHECK,
+                                {"now": self._now_param(), "hold_id": hold_id, "drop_id": drop_id},
+                            )
+                        ).one()
+                        if pre.seen:
+                            return Held(hold_id)
+                        if not pre.pool_exists:
+                            raise UnknownPool(drop_id)
+                        if lease_until <= pre.now:
+                            raise InvalidRequest("lease must end in the future")
                     if await conn.scalar(FAST_HOLD, params) is not None:
                         return Held(hold_id)
                     # 2. a consistent "not enough anywhere" is a valid moment to say sold out
@@ -253,7 +254,20 @@ class ShardedPostgresLedger(GuardedPostgresLedger):
     async def _slow_hold(
         self, drop_id: UUID, hold_id: UUID, qty: int, lease_until: datetime
     ) -> HoldResult:
-        """3. Lock every shard (in shard order: no deadlocks) and take units from several."""
+        """3. Lock every shard and take units from several. Shard order alone does NOT prevent
+        deadlocks: a multi-shard release/commit/revert or lease expiry locks shards in any order,
+        and Postgres may abort this side to break the cycle. Then we simply run again (D-047)."""
+        for _ in range(DEADLOCK_RETRIES):
+            try:
+                return await self._slow_hold_once(drop_id, hold_id, qty, lease_until)
+            except DBAPIError as e:
+                if not _is_deadlock(e):
+                    raise
+        raise LedgerBusy(f"hold {hold_id}: repeated deadlocks")
+
+    async def _slow_hold_once(
+        self, drop_id: UUID, hold_id: UUID, qty: int, lease_until: datetime
+    ) -> HoldResult:
         async with self._engine.begin() as conn:
             shards = (await conn.execute(LOCK_ALL_SHARDS, {"d": drop_id})).all()
             total = sum(available for _, available in shards)
@@ -278,18 +292,26 @@ class ShardedPostgresLedger(GuardedPostgresLedger):
     ) -> tuple[bool, HoldState | None]:
         # Two multi-shard holds ending at once can lock the same shards in different orders.
         # Postgres detects the deadlock and aborts one; that one simply runs again.
-        for _ in range(5):
+        for _ in range(DEADLOCK_RETRIES):
             try:
                 return await super()._try(stmt, hold_id, from_state, to_state)
             except DBAPIError as e:
-                code = getattr(e.orig, "sqlstate", None) or getattr(e.orig, "pgcode", None)
-                if code != DEADLOCK:
+                if not _is_deadlock(e):
                     raise
         raise LedgerBusy(f"hold {hold_id}: repeated deadlocks")
 
     async def expire_leases(self, drop_id: UUID) -> int:
-        async with self._engine.begin() as conn:
-            row = (await conn.execute(EXPIRE, {"now": self._now_param(), "drop_id": drop_id})).one()
+        for _ in range(DEADLOCK_RETRIES):  # many shards at once, in any order: same as above
+            try:
+                async with self._engine.begin() as conn:
+                    params = {"now": self._now_param(), "drop_id": drop_id}
+                    row = (await conn.execute(EXPIRE, params)).one()
+                break
+            except DBAPIError as e:
+                if not _is_deadlock(e):
+                    raise
+        else:
+            raise LedgerBusy(f"drop {drop_id}: repeated deadlocks expiring leases")
         if not row.pool_exists:
             raise UnknownPool(drop_id)
         return int(row.n)
